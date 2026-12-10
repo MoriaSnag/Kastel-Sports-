@@ -1,0 +1,67 @@
+// node --test formwerk/tools/test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EXERCISES } from '../js/exercises.js';
+import { GOALS, SKILLS, EQ_SETS, MUS, EQ, generate } from '../js/plans.js';
+import { kcal, metric, trend } from '../js/stats.js';
+
+const by = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
+test('Übungsdaten sind vollständig', () => {
+  for (const e of EXERCISES) { assert.ok(MUS[e.m], e.id + ' Muskel'); assert.ok(EQ[e.e], e.id + ' Gerät'); assert.ok(e.n && e.h && e.l >= 1 && e.l <= 3, e.id); }
+  for (const s of Object.values(SKILLS)) for (const id of s.chain) assert.ok(by[id], 'Skill-Stufe ' + id);
+});
+test('jede Kombination liefert einen brauchbaren Plan', () => {
+  let n = 0;
+  for (const g of GOALS) for (const f of g.focus) for (const lvl of [1, 2, 3]) for (const s of EQ_SETS) for (const days of [2, 3, 4, 5, 6]) {
+    const p = generate({ goal: g.id, focus: f.id, lvl, eq: s.eq, days }, EXERCISES), tag = [g.id, f.id, lvl, s.id, days].join('/');
+    assert.equal(p.days.length, days, tag);
+    assert.equal(new Set(p.days.map((d) => d.name)).size, days, tag + ' Tagesnamen');
+    for (const d of p.days) {
+      assert.ok(d.items.length >= 2, tag + ' ' + d.name + ' hat nur ' + d.items.length);
+      assert.equal(new Set(d.items.map((i) => i.ex)).size, d.items.length, tag + ' doppelte Übung');
+      for (const it of d.items) { const e = by[it.ex]; assert.ok(e, tag); assert.ok(e.l <= lvl || (g.id === 'calis' && e.p.startsWith('skill')), tag + ' zu schwer: ' + e.id); assert.ok(e.e === 'none' || s.eq.includes(e.e), tag + ' Gerät fehlt: ' + e.id); assert.ok(it.sets > 0 && it.tgt > 0); assert.equal(it.t, e.t); }
+    }
+    n++;
+  }
+  assert.ok(n > 400);
+});
+test('Calisthenics bleibt beim Körpergewicht, Studio-Pläne nutzen Gewichte', () => {
+  const c = generate({ goal: 'calis', focus: 'grund', lvl: 2, eq: EQ_SETS[3].eq, days: 3 }, EXERCISES);
+  assert.ok(c.days.every((d) => d.items.every((i) => by[i.ex].c === 'c')));
+  const m = generate({ goal: 'muskel', focus: 'auto', lvl: 2, eq: EQ_SETS[3].eq, days: 3 }, EXERCISES);
+  assert.ok(m.days[0].items.filter((i) => by[i.ex].e !== 'none').length >= 4);
+  const k = generate({ goal: 'kraft', focus: 'auto', lvl: 2, eq: EQ_SETS[3].eq, days: 3 }, EXERCISES);
+  assert.deepEqual([k.days[0].items[0].sets, k.days[0].items[0].tgt], [5, 5]);
+});
+test('Skill-Plan richtet sich nach abgehakten Stufen', () => {
+  const o = { goal: 'calis', focus: 'pl', lvl: 3, eq: ['bar', 'dip'], days: 3 };
+  const a = generate({ ...o, done: { pl_lean: 1, crow: 1, pseudo_planche_pu: 1 } }, EXERCISES);
+  assert.ok(a.days[0].items.some((i) => i.ex === 'pl_tuck'));
+});
+test('Kalorien, Bestwert und Trend', () => {
+  const s = { dur: 3600, rpe: 6, items: [{ ex: 'bankdruecken', sets: [{ v: 10, w: 60, done: 1 }, { v: 8, w: 70, done: 1 }] }] };
+  const k = kcal(s, 80, by); assert.ok(k > 250 && k < 500, 'kcal ' + k);
+  assert.ok(kcal({ ...s, items: [{ ex: 'laufen', sets: [{ v: 3600, done: 1 }] }] }, 80, by) > 600);
+  assert.equal(Math.round(metric(s.items[0], by.bankdruecken).v), 89);
+  assert.equal(metric({ sets: [{ v: 40, done: 1 }, { v: 55, done: 1 }] }, by.plank).v, 55);
+  assert.equal(trend([10, 10, 10, 12, 12, 13]), 1); assert.equal(trend([12, 12, 10, 10]), -1); assert.equal(trend([10]), 0);
+});
+
+test('Jede Übung hat eine eigene 3D-Bewegung, Beschreibungen finden die passende', async () => {
+  const A = await import('../js/anim.js'), { EXERCISES: E } = await import('../js/exercises.js'), M = A._test.MOVES;
+  for (const e of E) assert.ok(M[A._test.BY_ID[e.id]] || M[A._test.BY_PAT[e.p]], 'keine Bewegung: ' + e.id);
+  for (const k of Object.keys(A._test.WORDS)) assert.ok(M[k], 'Schlüsselwort ohne Bewegung: ' + k);
+  assert.equal(A.guess('Sandsack vom Boden heben wie beim Kreuzheben')[0].k, 'deadlift');
+  assert.equal(A.guess('Liegestütze mit engen Händen')[0].k, 'pushclose');
+  assert.equal(A.moveOf({ mv: 'squat' }), M.squat);
+});
+
+test('Recovery-Plan bleibt locker: nur Mobility und leichte Ausdauer', () => {
+  for (const focus of ['aktiv', 'mobil']) {
+    const p = generate({ goal: 'recovery', focus, lvl: 2, eq: EQ_SETS[3].eq, days: 4 }, EXERCISES);
+    for (const d of p.days) for (const i of d.items) assert.ok(['mob', 'cardio'].includes(by[i.ex].p), focus + ': ' + i.ex);
+    for (const d of p.days) for (const i of d.items) if (by[i.ex].p === 'cardio') assert.ok(i.tgt <= 30 * 60 && by[i.ex].id !== 'laufen');
+  }
+  const a = generate({ goal: 'recovery', focus: 'aktiv', lvl: 1, eq: [], days: 3 }, EXERCISES);
+  assert.ok(a.days.some((d) => d.items.some((i) => by[i.ex].p === 'cardio')));
+});

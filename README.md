@@ -1,0 +1,51 @@
+# Formwerk – Trainingsplaner
+
+Web-App fürs iPhone (über „Zum Home-Bildschirm“): Ziel wählen, Trainingsplan vorschlagen lassen, anpassen, Satz für Satz durchs Training führen lassen und die eigene Entwicklung verfolgen. Schwerpunkt: **Calisthenics**. Alles läuft offline, die Daten liegen nur auf dem Gerät.
+
+Live: https://alexdik7.github.io/Gaming-Gang/formwerk/
+
+## Was die App kann (v0.3.0)
+- **Ziel-Hierarchie:** Ziel → Schwerpunkt → Rahmen (Stand, Tage pro Woche, Ausstattung) → Planvorschlag.
+  Ziele: Calisthenics (mit Skill-Schwerpunkten Muscle-up, Handstand, Front Lever, Planche, L-Sit, Pistol Squat), Muskelaufbau, Maximalkraft, Fettabbau, Ausdauer, Beweglichkeit, Allgemeine Fitness.
+- **Plan anpassen:** Tage, Übungen, Reihenfolge, Sätze, Wiederholungen **oder** Zeit, Gewicht, Pause. Eigene leere Pläne möglich.
+- **211 Übungen** auf Deutsch mit Filter (Bereich, Muskel, Gerät, Suche). **Jede** hat eine einheitliche 3D-Animation: eine menschliche Figur führt die Bewegung aus, der Zielmuskel leuchtet orange, Geräte (Hantel, Bank, Stange, Kabel …) sind dabei; Figur mit dem Finger drehbar, Mann/Frau in den Einstellungen
+- **Trainings-Übersicht im Kreis** (im Training „◎ Übersicht“): alle Übungen der Einheit, antippen vergrößert sie – Animation ansehen, Sätze/Wiederholungen oder Dauer/Gewicht/Pause ändern, überspringen, vorziehen oder umsortieren
+- **Eigene Übungen mit Animation**: Name und Beschreibung werden nach Schlüsselwörtern ausgewertet und der passendsten der 202 Bewegungen zugeordnet (Vorschläge antippbar). Das ist kein Sprachmodell – eine echte KI bräuchte einen Server oder einen eigenen Schlüssel
+- **Skill-Pfade:** Stufen von leicht nach schwer zum Abhaken – neue Calisthenics-Pläne setzen an der richtigen Stufe an.
+- **Trainingsbegleitung:** eine Übung pro Bildschirm, „Satz fertig“, Wiederholungen/Gewicht mit Plus/Minus, Pausen-Timer, Halte-Timer mit Signalton („Ziel erreicht“), Überspringen, Zurück, Zusatzsatz. Ein laufendes Training übersteht das Schließen der App.
+- **Auswertung:** jede Einheit wird gespeichert. Kalorien (Schätzung), Anstrengung 1–10, Belastung (Anstrengung × Minuten), bewegtes Gewicht, Wochen-Balken mit Tendenz, Kurve und Bestwert je Übung (besser/gleich/schwächer).
+- **Sicherung:** Code kopieren und auf einem anderen Gerät laden.
+
+## Aufbau
+| Datei | Inhalt |
+|---|---|
+| `tools/uebungen.txt` | **Quelle der Übungen** (eine Zeile je Übung). Danach `tools/build.py` laufen lassen. |
+| `js/exercises.js` | erzeugt – nicht von Hand ändern |
+| `js/plans.js` | Ziele `GOALS`, Ausstattung `EQ_SETS`, Skill-Pfade `SKILLS`, Tages-Vorlagen `T`/`SPLIT`, Vorschlag `generate(o, alle)`, Vorgabe je Übung `defItem` |
+| `js/stats.js` | Kalorien `kcal` (MET × kg × Stunden, mit Anstrengung gewichtet), `load`, `volume`, Bestwert `metric`, `series`, `trend` |
+| `js/anim.js` | animierte Figur: Haltungen `MOVES` (Hüfte, Schulter, Hand, Fuß – Gelenke werden berechnet), Zuordnung `BY_ID`/`BY_PAT` |
+| `js/store.js` | Spielstand `formwerk.save` in localStorage |
+| `js/app.js` | Oberfläche: Seiten in `PAGES`, Klicks in `A` (über `data-a`), Eingaben in `C` (über `data-c`) |
+
+Felder einer Übung: `id`, `n` Name, `p` Bewegungsmuster (z. B. `push_h`, `pull_v`, `knee`, `core_s`, `skill_fl`), `m` Muskel, `e` Gerät, `t` 1 = auf Zeit, `l` Stufe 1–3, `c` Bereich (`c` Calisthenics, `k` Kraft, `a` Ausdauer, `m` Beweglichkeit), `h` Hinweis, `img` Anzahl Fotos.
+
+## Prüfen
+```
+node --test formwerk/tools/test.mjs          # Daten, alle 1.400+ Plan-Kombinationen, Auswertung
+cd formwerk && python3 -m http.server 8057   # dann:
+node formwerk/tools/e2e.cjs [Bildordner]     # Durchlauf im Browser, optional mit Bildschirmfotos
+```
+Figuren ansehen: `http://localhost:8057/tools/figuren3d.html` (`?von=0&n=72&cols=8`, `?ids=a,b`, `?sex=f`), 2D-Rückfall `tools/figuren.html`.
+3D-Figur: `js/body.js` (three.js r160 in `lib/`, Modelle `models/mann.glb`/`frau.glb`). Eine Bewegung in `js/anim.js` → `MOVES` besteht aus zwei Haltungen (Hüfte `h`, Schulter `s`, Hand `ha`, Fuß `f`, optional zweite Seite `ha2`/`f2`; dritte Zahl = seitlicher Abstand in Metern), dazu Geräte `p`, Anker `an` (`f`/`ha`/`h`), Blick `view`. Zuordnung über `BY_ID`, Schlüsselwörter für eigene Übungen in `WORDS` (`guess(text)`).
+Übungen neu bauen: `python3 tools/build.py <exercises.json der free-exercise-db> [--bilder]`, Symbole: `node tools/icon.cjs`.
+Bei Änderungen `CACHE` in `sw.js` erhöhen, neue Dateien in `FILES`.
+
+## Quellen
+Die 3D-Figur stammt von Quaternius (Universal Animation Library, CC0), three.js steht unter MIT. Die Übungsauswahl orientiert sich an der gemeinfreien **free-exercise-db** (github.com/yuhonas/free-exercise-db, Unlicense). Namen, Hinweise, Einteilung und die Calisthenics-Stufen sind eigene Arbeit.
+
+## Fahrplan (Wünsche des Nutzers)
+- [x] v0.1/0.2: Ziele, Planvorschlag, Anpassen, Bibliothek, Begleitung mit Timer, Auswertung, Figuren-Animation
+- [x] v0.3: einheitliche 3D-Animation für jede Übung mit Geräten, Trainings-Übersicht im Kreis (überspringen, umsortieren, ändern), eigene Übungen mit Animation aus der Beschreibung
+- [ ] Animationen verfeinern (Griffhaltung, Zwischenhaltungen für Burpee/Muscle-up), freier Bewegungs-Baukasten
+- [ ] Ernährungs-/Kalorien-Tracker als **eigene** App (später)
+- [ ] Feinschliff nach iPhone-Test (Kalorien-Schätzung, Vorschläge, Töne)
