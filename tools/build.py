@@ -10,11 +10,12 @@ out, ids, miss = [], set(), []
 for ln in open(os.path.join(here, 'uebungen.txt'), encoding='utf8'):
     ln = ln.strip()
     if not ln or ln[0] == '#': continue
-    f = ln.split('|'); assert len(f) == 10, ln
-    i, de, en, pat, mus, eq, mode, lvl, cat, hint = f
+    f = ln.split('|'); assert len(f) in (10, 11), ln
+    i, de, en, pat, mus, eq, mode, lvl, cat, hint = f[:10]
     assert i not in ids, i; ids.add(i)
-    assert mode in 'rt' and cat in 'kcam'
+    assert mode in 'rt' and cat in 'kcamp'
     e = dict(id=i, n=de, p=pat, m=mus, e=eq, t=1 if mode == 't' else 0, l=int(lvl), c=cat, h=hint)
+    if len(f) == 11: e['z'] = f[10]  # Körperpartie (Physio)
     swap = en.endswith('~'); en = en.rstrip('~')
     if en != '-':
         if en not in db: miss.append(en); continue

@@ -162,6 +162,10 @@ function pose(m, t) {
   if (shr) for (const sd of ['l', 'r']) { const n = 'clavicle_' + sd, loc = r[n].q.clone().invert().multiply(new Qn().setFromAxisAngle(Z, shr * Math.sign(r[n].p.x || (sd === 'l' ? 1 : -1)))).multiply(r[n].q); b[n].quaternion.copy(r[n].l).multiply(loc); }
   const hdA = ((A.hd || 0) + ((Bp.hd ?? A.hd ?? 0) - (A.hd || 0)) * t) * Math.PI / 180;
   if (hdA) { const loc = r.neck_01.q.clone().invert().multiply(new Qn().setFromAxisAngle(X, hdA)).multiply(r.neck_01.q); b.neck_01.quaternion.copy(r.neck_01.l).multiply(loc); }
+  // Physio-Bewegungen: Kopf seitlich neigen (hs) / drehen (hr), Oberkörper gegen das Becken drehen (rt) – Grad
+  const iv = (k) => ((A[k] || 0) + ((Bp[k] ?? A[k] ?? 0) - (A[k] || 0)) * t) * Math.PI / 180, hsA = iv('hs'), hrA = iv('hr'), rtA = iv('rt');
+  if (hsA || hrA) { const w = new Qn().setFromAxisAngle(Z, hsA * fz).multiply(new Qn().setFromAxisAngle(Y, hrA)), loc = r.neck_01.q.clone().invert().multiply(w).multiply(r.neck_01.q); b.neck_01.quaternion.multiply(loc); }
+  if (rtA) for (const n of ['spine_01', 'spine_02', 'spine_03']) { const loc = r[n].q.clone().invert().multiply(new Qn().setFromAxisAngle(Y, rtA / 3)).multiply(r[n].q); b[n].quaternion.multiply(loc); }
   pel.updateMatrixWorld(true);
   const out = {};
   for (const [side, key, raw] of [[B.near, '', 'ha'], [B.far, '2', 'ha2']]) {
@@ -214,6 +218,9 @@ function buildProps(m) {
     if (p[0] === 'kb') for (const k of p[1] === 2 ? ['', '2'] : ['']) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 14), mat(COL.hot)); o.castShadow = true; g.add(o); dyn.push((h) => o.position.copy(h['hand' + k]).addScaledVector(h['fore' + k], 0.19)); }
     if (p[0] === 'ring') for (const k of ['', '2']) { const o = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 10, 28), mat(COL.wood)), st = cyl(0.006, 1, COL.dark, 'y'); o.rotation.y = Math.PI / 2; g.add(o, st); dyn.push((h) => { const c = h['hand' + k].clone().addScaledVector(h['fore' + k], 0.07); o.position.copy(c).add(new V3(0, 0.1, 0)); between(st, o.position.clone().add(new V3(0, 0.1, 0)), new V3(c.x, 3, c.z)); }); }
     if (p[0] === 'wheel') { const o = cyl(0.09, 0.05, COL.hot), ax = cyl(0.012, 0.5, COL.steel); const w = new THREE.Group(); w.add(o, ax); g.add(w); dyn.push((h) => { w.position.copy(h.hand).add(h.hand2).multiplyScalar(0.5); w.position.y = 0.09; w.position.z += 0.02 * B.fz; }); }
+    // Miniband um beide Knöchel; Band von der Hand zu einem festen Punkt (Tür/Sprossenwand): ['bandx', x, y, seitlich in m]
+    if (p[0] === 'loop') { const o = cyl(0.01, 1, COL.hot, 'y'); g.add(o); dyn.push((h) => between(o, h.foot.clone().add(new V3(0, 0.1, 0)), h.foot2.clone().add(new V3(0, 0.1, 0)))); }
+    if (p[0] === 'bandx') { const o = cyl(0.008, 1, COL.hot, 'y'), post = cyl(0.025, 2.1, COL.dark, 'y'), fx = new V3(Math.sign(B.rest['upperarm_' + B.near].p.x) * p[3], y(p[2]), z(p[1])); post.position.set(fx.x, 1.05, fx.z); g.add(o, post); dyn.push((h) => between(o, h.hand.clone().addScaledVector(h.fore, 0.07), fx)); }
     if (p[0] === 'rope') { const o = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.007, 6, 40, Math.PI * 1.55), mat(COL.hot)); o.rotation.y = Math.PI / 2; g.add(o); dyn.push((h, t) => { o.position.set(0, h.hand.y, h.hand.z); o.rotation.set(0, Math.PI / 2, 0); o.rotateZ(t * Math.PI * 2 + 0.7); }); }
   }
   return { g, dyn };
@@ -250,7 +257,7 @@ function paint(mus) {
 function shoot(e, t, w, h, turn) {
   const m = moveOf(e); setMove(m); paint(e.m);
   const hands = pose(m, t); m._p.dyn.forEach((f) => f(hands, t));
-  const f = m._fit, a = ((m.view === 'front' ? 62 : m.view === 'back' ? -40 : 30) + turn) * Math.PI / 180, el = 0.16, nx = Math.sign(B.rest['upperarm_' + B.near].p.x);
+  const f = m._fit, a = ((m.cam ?? (m.view === 'front' ? 62 : m.view === 'back' ? -40 : 30)) + turn) * Math.PI / 180, el = 0.16, nx = Math.sign(B.rest['upperarm_' + B.near].p.x);
   const asp = w / h, fov = B.cam.fov * Math.PI / 360, dist = f.r / Math.sin(fov) / Math.min(1, asp * 0.9) * (w === TH ? 0.74 : 1);
   B.cam.aspect = asp; B.cam.updateProjectionMatrix();
   B.cam.position.set(f.c.x + nx * Math.cos(el) * Math.cos(a) * dist, f.c.y + Math.sin(el) * dist, f.c.z + B.fz * Math.cos(el) * Math.sin(a) * dist); B.cam.lookAt(f.c);

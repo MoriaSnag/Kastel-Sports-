@@ -11,6 +11,7 @@ Trainings-App mit Schwerpunkt Calisthenics (kein Spiel). Vanilla-JS-Module + DOM
 
 ## Aufbau
 - `tools/uebungen.txt` – Quelle der 211 Übungen. NUR dort pflegen, dann `python3 tools/build.py <exercises.json>` → `js/exercises.js` (JSON: raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json).
+- Physio-Übungen (Recovery): Bereich `p`, Muster `physio`, 11. Feld in `uebungen.txt` = Körperpartie `z` (Liste `ZONE` in plans.js). Eigene Bewegungen im Block „Physio / Reha“ in anim.js; zusätzliche Schlüssel `hs`/`hr` (Kopf neigen/drehen), `rt` (Oberkörper drehen), `el`, `cam`, Geräte `bandx`/`loop`.
 - `js/plans.js` – Ziele `GOALS`, Skill-Pfade `SKILLS`, Vorlagen `T`, Planvorschlag `generate`, `defItem`.
 - `js/stats.js` – Auswertung (kcal über MET, Belastung = Anstrengung × Minuten, Bestwerte, Tendenz).
 - `js/store.js` – Speicher in localStorage (`formwerk.save`), Sicherungs-Code.

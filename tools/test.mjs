@@ -62,12 +62,26 @@ test('Jede Übung hat eine eigene 3D-Bewegung, Beschreibungen finden die passend
   assert.equal(A.moveOf({ mv: 'squat' }), M.squat);
 });
 
-test('Recovery-Plan bleibt locker: nur Mobility und leichte Ausdauer', () => {
+test('Recovery-Plan bleibt locker: nur Physio, Mobility und leichte Ausdauer', () => {
   for (const focus of ['aktiv', 'mobil']) {
     const p = generate({ goal: 'recovery', focus, lvl: 2, eq: EQ_SETS[3].eq, days: 4 }, EXERCISES);
-    for (const d of p.days) for (const i of d.items) assert.ok(['mob', 'cardio'].includes(by[i.ex].p), focus + ': ' + i.ex);
+    for (const d of p.days) for (const i of d.items) assert.ok(['mob', 'cardio', 'physio'].includes(by[i.ex].p), focus + ': ' + i.ex);
     for (const d of p.days) for (const i of d.items) if (by[i.ex].p === 'cardio') assert.ok(i.tgt <= 30 * 60 && by[i.ex].id !== 'laufen');
   }
   const a = generate({ goal: 'recovery', focus: 'aktiv', lvl: 1, eq: [], days: 3 }, EXERCISES);
   assert.ok(a.days.some((d) => d.items.some((i) => by[i.ex].p === 'cardio')));
+});
+
+test('Recovery nach Körperpartie: Physio-Übungen der gewählten Partie, jede mit eigener Bewegung', async () => {
+  const A = await import('../js/anim.js'), { ZONE } = await import('../js/plans.js');
+  const phys = EXERCISES.filter((e) => e.p === 'physio');
+  for (const z of Object.keys(ZONE)) assert.ok(phys.filter((e) => e.z === z).length >= 3, 'zu wenig Übungen: ' + z);
+  for (const e of phys) assert.ok(ZONE[e.z] && e.c === 'p', e.id);
+  assert.equal(new Set(phys.map((e) => A._test.BY_ID[e.id])).size, phys.length, 'jede Physio-Übung hat eine eigene Bewegung');
+  for (const z of Object.keys(ZONE)) {
+    const p = generate({ goal: 'recovery', focus: z, lvl: 1, eq: [], days: 3 }, EXERCISES);
+    for (const d of p.days) { assert.ok(d.items.every((i) => by[i.ex].p === 'physio'), z); assert.equal(by[d.items[0].ex].z, z, z); }
+  }
+  const s = generate({ goal: 'recovery', focus: 'schulter', lvl: 1, eq: ['band'], days: 2 }, EXERCISES);
+  assert.ok(s.days.some((d) => d.items.some((i) => i.ex === 'aussenrot_band')));
 });

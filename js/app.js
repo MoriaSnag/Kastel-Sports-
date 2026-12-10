@@ -1,6 +1,6 @@
 // Formwerk – Oberfläche. Seiten werden als HTML-Text gebaut, Klicks laufen über data-a.
 import { EXERCISES } from './exercises.js';
-import { MUS, EQ, CAT, LVL, EQ_SETS, GOALS, SKILLS, generate, defItem } from './plans.js';
+import { MUS, EQ, CAT, ZONE, LVL, EQ_SETS, GOALS, SKILLS, generate, defItem } from './plans.js';
 import * as ST from './stats.js';
 import { S, load, save, exportCode, importCode, reset } from './store.js';
 import { figure, figInit, guess, moveName } from './anim.js';
@@ -36,7 +36,7 @@ function media(e, cls = '') {
   return `<div class="media fig ${cls}">${st.failed ? '' : `<canvas class="b3" data-ex="${e.id}" ${cls ? 'data-live' : ''} width="8" height="8"></canvas>`}${st.ready && !st.failed ? '' : figure(e, !!cls)}</div>`;
 }
 const chip = (t, c = '') => `<span class="chip ${c}">${esc(t)}</span>`;
-const tags = (e) => chip(CAT[e.c], 'c-' + e.c) + chip(MUS[e.m]) + chip(EQ[e.e]) + chip(LVL[e.l]) + chip(e.t ? 'auf Zeit' : 'Wiederholungen');
+const tags = (e) => chip(CAT[e.c], 'c-' + e.c) + (e.z && !MUS[e.m].startsWith(ZONE[e.z]) ? chip(ZONE[e.z]) : '') + chip(MUS[e.m]) + chip(EQ[e.e]) + chip(LVL[e.l]) + chip(e.t ? 'auf Zeit' : 'Wiederholungen');
 
 // ---------- Ton ----------
 let ac = null;

@@ -243,6 +243,41 @@ Object.assign(BY_ID, {
   burpees: 'burpee', hampelmann: 'jackx', mountain: 'climber', schattenboxen: 'boxing', box_jump: 'boxjump', skater: 'skater', kb_thruster: 'thruster',
   katze_kuh: 'catcow', kindhaltung: 'child', weltbeste: 'wgs', hueftbeuger: 'hipflex', beinb_dehnen: 'seatfold', quad_dehnen: 'quadst', waden_dehnen: 'calfst', po_dehnen: 'fig4', pancake: 'pancake2', brust_dehnen: 'chestst', schulter_dehnen: 'shst', trizeps_dehnen: 'trist', armkreisen: 'armcirc', handgelenke: 'wrist', inchworm: 'inch',
 });
+// ---------- Physio / Reha (Recovery) ----------
+// Neue Schlüssel nur hier: hs/hr = Kopf seitlich neigen/drehen, rt = Oberkörper gegen das Becken drehen (Grad), el = Ellbogen-Richtung (m),
+// cam = Blickwinkel der Kamera (Grad), Geräte 'bandx' (Band zur Tür) und 'loop' (Miniband um die Knöchel).
+const STOOL = ['box', 32, 68, 20], SITP = { h: [44, 66], s: [44, 40], ha: [56, 64, 0.16], f: [61, 90] }, QUAD = { h: [40, 70], s: [66, 68], ha: [68, 90], f: [20, 88] };
+Object.assign(MOVES, {
+  physER: { a: { ...STAND, ha: [63, 43, 0.2] }, b: { ha: [50, 48.4, 0.46] }, p: [FLOOR, ['bandh']], el: -0.25, cam: 55, an: 'f', dur: 3 },
+  physIR: { a: { ...STAND, ha: [50, 48.4, 0.46], ha2: [53, 55] }, b: { ha: [60, 45, 0.04] }, p: [FLOOR, ['bandx', 58, 43, 0.85]], el: -0.25, cam: 55, an: 'f', dur: 3 },
+  physER90: { a: { ...STAND, ha: [68.4, 30, 0.46], ha2: [53, 55] }, b: { ha: [50, 11.6, 0.46] }, p: [FLOOR, ['bandx', 96, 30, 0.46]], cam: 50, an: 'f', dur: 3 },
+  wallangel: { a: { ...STAND, ha: [48, 11.6, 0.46], ha2: [48, 11.6, 0.46] }, b: { ha: [48, 4, 0.3], ha2: [48, 4, 0.3] }, p: [FLOOR, ['wall', 51]], view: 'front', an: 'f', dur: 3.4 },
+  yraise: { a: { h: [50, 86], s: [76, 85], ha: [100, 88, 0.45], f: [16, 88] }, b: { s: [76, 82], ha: [99, 75, 0.45] }, p: [FLOOR], cam: 45, dur: 3 },
+  pendel: { a: { h: [44, 58], s: [67, 47], ha: [64, 72, 0.12], ha2: [78, 60], f: [50, 90], f2: [36, 90] }, b: { ha: [72, 71, 0.34] }, p: [FLOOR, ['box', 72, 60, 24]], lin: 1, dur: 2.6, an: 'f', cam: 45 },
+  pushplus: { a: { ...PUSH, h: [44, 74], s: [70, 62] }, b: { h: [44, 72], s: [70, 59], shr: -10 }, p: [FLOOR] },
+  chintuck: { a: { ...SITP }, b: { s: [42, 40], hd: -22 }, p: [FLOOR, STOOL], an: 'h', hold: 1, dur: 3, cam: 15 },
+  necktilt: { a: { ...SITP }, b: { hs: 32 }, p: [FLOOR, STOOL], an: 'h', hold: 1, dur: 4, view: 'front' },
+  neckturn: { a: { ...SITP, hr: -55 }, b: { hr: 55 }, p: [FLOOR, STOOL], an: 'h', lin: 1, dur: 4, view: 'front' },
+  bwsrot: { a: { ...SITP, ha: [50, 45, -0.1], ha2: [50, 45, -0.1] }, b: { rt: 45, ha: [51, 45, 0.035], ha2: [45.5, 45, -0.177] }, p: [FLOOR, STOOL], an: 'h', dur: 3.4, view: 'front' },
+  birddog: { a: { ...QUAD, ha2: [68, 90], f2: [20, 88] }, b: { ha: [96, 64, 0.2], f2: [0, 66, 0.1] }, p: [FLOOR], an: 'f', c2: null, dur: 3.4 },
+  pelvtilt: { a: { s: [24, 86], ha: [44, 88, 0.26], h: [50, 86], f: [68, 90] }, b: { h: [50, 85], c: 12 }, p: [FLOOR], an: 'h', hold: 1, dur: 3 },
+  mckenzie: { a: { h: [40, 87], s: [64, 85], ha: [66, 89], f: [6, 88] }, b: { s: [61, 63], ha: [67, 89] }, p: [FLOOR], an: 'h', dur: 3.4 },
+  kneechest: { a: { ...SUP, ha: [44, 70, 0.16], f: [56, 72] }, b: { ha: [40, 68, 0.16], f: [50, 70], c: 15 }, p: [FLOOR], an: 'h', kb: 1, hold: 1, dur: 4 },
+  monster: { a: { h: [50, 60], s: [54, 34], ha: [58, 52, 0.22], f: [50, 90, 0.18], f2: [50, 90, 0.18] }, b: { f: [50, 90, 0.38], f2: [50, 90, 0.08] }, p: [FLOOR, ['loop']], view: 'front', an: 'h', lin: 1, dur: 1.8 },
+  hipabd: { a: { ...STAND, f: [50, 90, 0.09], ha2: [56, 52, 0.22] }, b: { f: [50, 84, 0.46] }, p: [FLOOR], view: 'front', an: 'f', dur: 2.6 },
+  hydrant: { a: { ...QUAD, f: [20, 88, 0.09], f2: [20, 88] }, b: { f: [24, 76, 0.42] }, p: [FLOOR], an: 'ha', c2: null, cam: 75, dur: 2.6 },
+  slr: { a: { ...SUP, ha: [44, 88, 0.26], f: [84, 89], f2: [66, 90] }, b: { f: [80, 72] }, p: [FLOOR], an: 'h', dur: 2.8 },
+  heelslide: { a: { ...SUP, ha: [44, 88, 0.26], f: [84, 89], f2: [66, 90] }, b: { f: [64, 89] }, p: [FLOOR], an: 'h', dur: 3 },
+  kneeext: { a: { ...SITP, s: [43, 40], ha: [46, 68, 0.22], f2: [61, 90] }, b: { f: [78, 67] }, p: [FLOOR, STOOL], an: 'h', dur: 2.8 },
+  stepdown: { a: { h: [46, 48], s: [47, 22], ha: [54, 46], f: [46, 82], f2: [54, 76] }, b: { h: [42, 57], s: [50, 32], ha: [58, 54], f2: [56, 90] }, p: [FLOOR, ['box', 34, 82, 20]], an: 'f', c2: null, cam: 12, dur: 3 },
+  balance: { a: { ...STAND, ha: [54, 55, 0.3], f2: [56, 74] }, b: { h: [50, 57], s: [51, 31], ha: [55, 55, 0.32], f2: [57, 73] }, p: [FLOOR], hold: 1, an: 'f', dur: 3 },
+  calfecc: { a: { h: [50, 35], s: [50, 9], ha: [53, 34], f: [50, 69], f2: [42, 62] }, b: { h: [50, 41], s: [50, 15], ha: [53, 40], f: [50, 75] }, p: [FLOOR, ['box', 48, 72, 22]], an: 'f', c2: null, dur: 4 },
+  kneewall: { a: { h: [44, 60], s: [50, 34], ha: [72, 40], ha2: [72, 40], f: [60, 90], f2: [34, 90] }, b: { h: [49, 62], s: [56, 36], ha: [76, 40], ha2: [76, 40] }, p: [FLOOR, ['wall', 84]], an: 'f', cam: -25, dur: 3 },
+});
+Object.assign(BY_ID, { aussenrot_band: 'physER', innenrot_band: 'physIR', aussenrot_90: 'physER90', wandengel: 'wallangel', y_heben: 'yraise', pendel: 'pendel', liegestuetz_plus: 'pushplus',
+  kinn_einziehen: 'chintuck', nacken_seit: 'necktilt', nacken_drehen: 'neckturn', bws_rotation: 'bwsrot', bird_dog: 'birddog', becken_kippen: 'pelvtilt', mckenzie: 'mckenzie', knie_brust: 'kneechest',
+  monster_walk: 'monster', hueft_abd: 'hipabd', fire_hydrant: 'hydrant', bein_gestreckt: 'slr', fersengleiten: 'heelslide', knie_strecken: 'kneeext', step_down: 'stepdown', einbeinstand: 'balance', waden_exz: 'calfecc', knie_wand: 'kneewall' });
+BY_PAT.physio = 'stand';
 export const moveOf = (e) => MOVES[e.mv] || MOVES[BY_ID[e.id] || BY_PAT[e.p] || BY_MUS[e.m] || 'stand'];
 
 // ---------- Beschreibung → Bewegung (für eigene Übungen) ----------
@@ -273,6 +308,12 @@ const WORDS = {
   fold: 'Vorbeuge_stehend stehen dehnen', cobra: 'kobra cobra bauchlage strecken', bridge: 'brücke rückenbrücke hohlkreuz', pigeon: 'taube pigeon hüfte dehnen', butterfly: 'schmetterling sitzen dehnen', hund: 'Herabschauender_Hund downwarddog herabschauender yoga', pancake2: 'Pancake grätsche vorbeuge', wgs: 'Weltbeste_Dehnung dehnung', fig4: 'Po-Dehnung dehnen figur', shst: 'Schulterdehnung schulter dehnen', trist: 'Trizepsdehnung trizeps dehnen', wrist: 'handgelenke kreisen',
   benchclose: 'Bankdrücken_eng eng', pecdeck: 'Butterfly-Maschine maschine brust', ohpseat: 'schulterpresse maschine sitzen', latraiseband: 'Seitheben_Band band', revpec: 'Reverse_Butterfly maschine', pulldownclose: 'Latzug_eng eng', sapd: 'Überzug_Kabel kabel', bentrowkb: 'Kettlebell-Rudern rudern', machrow: 'Rudermaschine rudern maschine', legcurlseat: 'Beinbeuger_sitzend sitzen', abduct: 'abduktor beine auseinander', adduct: 'adduktor beine zusammen', calfsit: 'Wadenheben_sitzend sitzen',
 };
+// Physio-Bewegungen (Recovery)
+Object.assign(WORDS, {
+  physER: 'Außenrotation außenrotation schulter rotation band ellbogen außen', physIR: 'Innenrotation innenrotation schulter rotation band innen', physER90: 'Außenrotation_90° außenrotation 90 schulterhöhe band', wallangel: 'Wand-Engel wandengel wallslide wand arme gleiten', yraise: 'Y-Heben bauchlage arme heben schulterblatt', pendel: 'Pendelübung pendel codman arm hängen kreisen', pushplus: 'Liegestütz-Plus serratus schulterblatt plus',
+  chintuck: 'Kinn_einziehen kinn chintuck doppelkinn nacken', necktilt: 'Nackendehnung nacken seitlich neigen ohr', neckturn: 'Kopf_drehen kopf nacken drehen rotation', bwsrot: 'BWS-Rotation brustwirbelsäule rotation drehen sitzen oberkörper', birddog: 'Bird_Dog birddog vierfüßler arm bein strecken', pelvtilt: 'Beckenkippen becken kippen rückenlage', mckenzie: 'McKenzie bauchlage rücken strecken hochdrücken', kneechest: 'Knie_zur_Brust knie brust rückenlage ziehen',
+  monster: 'Miniband monsterwalk seitgehen band seitlich gehen', hipabd: 'Hüftabduktion abduktion bein seitlich heben stehen', hydrant: 'Fire_Hydrant hydrant vierfüßler knie seitlich', slr: 'Beinheben_gestreckt gestreckt bein heben knie liegen', heelslide: 'Fersengleiten ferse gleiten knie beugen', kneeext: 'Kniestrecken knie strecken sitzen stuhl', stepdown: 'Step-down stufe abstieg absenken', balance: 'Einbeinstand einbeinig balance gleichgewicht stehen', calfecc: 'Wadenabsenken exzentrisch achilles ferse stufe', kneewall: 'Knie-zur-Wand sprunggelenk knie wand dorsalflexion',
+});
 const norm = (t) => (t || '').toLowerCase().replace(/[^a-zäöüß0-9]+/g, ' ').trim();
 // Wortstamm: Umlaute auflösen, Endungen wie -e/-en/-s abschneiden („Klimmzüge“ = „Klimmzug“, „Squats“ = „Squat“).
 const stem = (w) => { w = w.replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss'); while (w.length > 3 && /[ens]$/.test(w)) w = w.slice(0, -1); return w; };
