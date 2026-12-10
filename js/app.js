@@ -75,7 +75,7 @@ const PAGES = {};
 PAGES.home = () => {
   const p = active(), gear = `<button class="ic" data-a="go" data-p="profile">⚙</button>`;
   if (!p) return head('Kastel Sports', '', gear) + `
-    <section class="hero"><div class="logo">F</div><h2>Dein Training, dein Plan.</h2>
+    <section class="hero"><div class="logo">KS</div><h2>Dein Training, dein Plan.</h2>
     <p>Wähle ein Ziel, bekomme einen passenden Trainingsplan und lass dich Satz für Satz durchs Training führen.</p>
     <button class="btn big" data-a="wiz">Ziel wählen</button>
     <button class="btn ghost" data-a="go" data-p="lib">Übungen ansehen</button></section>`;
