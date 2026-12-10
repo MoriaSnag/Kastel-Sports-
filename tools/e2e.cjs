@@ -53,8 +53,18 @@ const out = process.argv[2];
   await tap('[data-a=go][data-p=lib]'); await tap('[data-a=newex]'); ok(!(await p.$('#nx_prev .media')), 'Animation ohne Knopfdruck'); await p.fill('#nx_n', 'Negative Klimmzüge'); await tap('[data-a=nxmake]'); await p.waitForTimeout(400); await shot('19-eigene-uebung');
   ok(await p.evaluate(() => FW.U().neu.mv === 'pullneg'), 'Animation nicht erstellt'); await tap('[data-a=saveex]');
   ok(await p.evaluate(() => FW.S().custom.length === 1), 'eigene Übung fehlt');
+  // Baukasten: Figur selbst einstellen (Schulter-Außenrotation), Punkt ziehen, speichern, später bearbeiten
+  await tap('[data-a=newex]'); await p.fill('#nx_n', 'Schulter-Außenrotation'); await tap('[data-a=nxedit]'); await p.waitForTimeout(300);
+  const drag = async (k, dx, dy) => { const b = await p.locator(`.edstage [data-k=${k}] .dot`).boundingBox(); const x = b.x + b.width / 2, y = b.y + b.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx / 2, y + dy / 2); await p.mouse.move(x + dx, y + dy); await p.mouse.up(); };
+  const ha0 = await p.evaluate(() => FW.U().neu.anim.a.ha.slice()); await drag('ha', 40, -30);
+  ok(await p.evaluate((h) => FW.U().neu.anim.a.ha[0] > h[0] + 3, ha0), 'Hand nicht verschoben');
+  await tap('[data-ed=pose][data-v=b]'); await tap('[data-ed=gear][data-v=band]'); await shot('20-baukasten');
+  await tap('[data-a=saveex]'); ok(await p.evaluate(() => { const e = FW.S().custom[1]; return e && e.anim && e.anim.p.some((x) => x[0] === 'band'); }), 'eigene Animation nicht gespeichert');
+  ok(await p.evaluate(() => !JSON.stringify(FW.S()).includes('"_p"')), 'Arbeitsdaten im Speicher');
+  await p.fill('[data-c=q]', 'Außenrotation'); await tap('.ex'); await tap('[data-a=edanim]'); await drag('f', -20, 0); await tap('[data-a=edsave]');
+  ok(await p.evaluate(() => !!FW.S().custom[1].anim), 'Bearbeiten klappt nicht'); await tap('[data-a=close]');
   // Neuladen behält alles
-  await p.reload(); ok(await p.evaluate(() => FW.S().log.length === 6 && FW.S().plans.length === 1), 'Speichern klappt nicht');
+  await p.reload(); ok(await p.evaluate(() => FW.S().log.length === 6 && FW.S().plans.length === 1 && !!FW.S().custom[1].anim), 'Speichern klappt nicht');
   ok(!errs.length, 'Fehler in der Konsole: ' + errs.join(' | '));
   console.log('e2e ok ·', sets, 'Sätze ·', s.kcal, 'kcal'); await b.close();
 })().catch((e) => { console.error('e2e FEHLER:', e.message); process.exit(1); });

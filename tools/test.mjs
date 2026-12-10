@@ -71,3 +71,14 @@ test('Recovery-Plan bleibt locker: nur Mobility und leichte Ausdauer', () => {
   const a = generate({ goal: 'recovery', focus: 'aktiv', lvl: 1, eq: [], days: 3 }, EXERCISES);
   assert.ok(a.days.some((d) => d.items.some((i) => by[i.ex].p === 'cardio')));
 });
+test('Baukasten: eigene Animation wird gespeichert und abgespielt', async () => {
+  const { fromMove } = await import('../js/editor.js');
+  const { moveOf, moveByKey, validAnim, _test } = await import('../js/anim.js');
+  const a = fromMove(moveByKey('lunge'));
+  assert.ok(validAnim(a) && a.a.f2 && a.b.f2, 'zweites Bein fehlt');
+  assert.ok(Math.abs(Math.hypot(a.a.s[0] - a.a.h[0], a.a.s[1] - a.a.h[1]) - 26) < 0.2, 'Rumpflänge');
+  const e = { id: 'x1', m: 'quad', anim: JSON.parse(JSON.stringify(a)) }, m = moveOf(e);
+  assert.notEqual(m, e.anim); m._fit = { x: 1 }; assert.ok(!JSON.stringify(e).includes('_fit'), 'Arbeitsdaten landen im Speicher');
+  for (const t of [0, 0.5, 1]) { const J = _test.joints(m, t); assert.ok([J.h, J.s, ...J.leg, ...J.arm].every((p) => p.every(Number.isFinite))); }
+  assert.equal(moveOf({ id: 'x2', m: 'quad', anim: { a: {} } }), _test.MOVES.squat, 'kaputte Animation fällt zurück');
+});

@@ -243,7 +243,16 @@ Object.assign(BY_ID, {
   burpees: 'burpee', hampelmann: 'jackx', mountain: 'climber', schattenboxen: 'boxing', box_jump: 'boxjump', skater: 'skater', kb_thruster: 'thruster',
   katze_kuh: 'catcow', kindhaltung: 'child', weltbeste: 'wgs', hueftbeuger: 'hipflex', beinb_dehnen: 'seatfold', quad_dehnen: 'quadst', waden_dehnen: 'calfst', po_dehnen: 'fig4', pancake: 'pancake2', brust_dehnen: 'chestst', schulter_dehnen: 'shst', trizeps_dehnen: 'trist', armkreisen: 'armcirc', handgelenke: 'wrist', inchworm: 'inch',
 });
-export const moveOf = (e) => MOVES[e.mv] || MOVES[BY_ID[e.id] || BY_PAT[e.p] || BY_MUS[e.m] || 'stand'];
+// Eigene Animation aus dem Baukasten (e.anim): eine Arbeitskopie, damit Zwischenwerte der 3D-Figur nicht mitgespeichert werden.
+let OWN = new WeakMap();
+export const ownReset = () => { OWN = new WeakMap(); };
+const okPt = (p) => Array.isArray(p) && p.length >= 2 && p.every((x) => Number.isFinite(x));
+export const validAnim = (m) => !!(m && m.a && m.b && Array.isArray(m.p) && ['h', 's', 'ha', 'f'].every((k) => okPt(m.a[k])) && Object.values(m.b).every((v) => typeof v === 'number' || okPt(v)));
+const own = (m) => { let c = OWN.get(m); if (!c) { c = JSON.parse(JSON.stringify(m)); OWN.set(m, c); } return c; };
+export const moveOf = (e) => (e.anim && validAnim(e.anim) ? own(e.anim) : null) || MOVES[e.mv] || MOVES[BY_ID[e.id] || BY_PAT[e.p] || BY_MUS[e.m] || 'stand'];
+/** Bewegung aus der Bibliothek (Vorlage für den Baukasten) und alle Namen dafür. */
+export const moveByKey = (k) => MOVES[k];
+export const moveKeys = () => Object.keys(MOVES);
 
 // ---------- Beschreibung → Bewegung (für eigene Übungen) ----------
 // Kein Sprachmodell: Die Beschreibung wird nach Schlüsselwörtern durchsucht und der passendsten Bewegung zugeordnet.
@@ -377,3 +386,4 @@ export function figInit(find) {
   requestAnimationFrame(loop);
 }
 export const _test = { MOVES, BY_ID, BY_PAT, joints, WORDS };
+export const _draw = { body, props };
