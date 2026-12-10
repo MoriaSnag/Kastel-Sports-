@@ -222,17 +222,22 @@ function newExSheet() {
     <div class="row"><label class="fld">Muskel${sel('nx_m', MUS)}</label><label class="fld">Gerät${sel('nx_e', EQ)}</label></div>
     <label class="fld">Stufe${sel('nx_l', { 1: LVL[1], 2: LVL[2], 3: LVL[3] })}</label>
     <label class="fld">Beschreibe die Bewegung<textarea id="nx_h" data-c="nxd" placeholder="z. B. Sandsack vor der Brust halten und tief in die Hocke gehen"></textarea></label>
-    <h3>Animation</h3><p class="hint">Aus Name und Beschreibung wird die passendste Bewegung gewählt. Passt sie nicht, tippe einen anderen Vorschlag an.</p>
+    <h3>Animation</h3><p class="hint" id="nx_hint">Gib Name oder Beschreibung ein und tippe dann auf „Animation erstellen“.</p>
+    <button class="btn ghost" data-a="nxmake" id="nx_make">✦ Animation erstellen</button>
     <div id="nx_prev"></div>
     <button class="btn big" data-a="saveex">Speichern</button>`);
-  U.neu = { id: '_neu', n: '', m: 'chest', p: 'custom', mv: null, pick: 0 }; nxUpdate(true);
+  U.neu = { id: '_neu', n: '', m: 'chest', p: 'custom', mv: null, pick: 0, made: 0 };
 }
+const nxText = () => ($('#nx_n').value + ' ' + $('#nx_h').value).trim();
+/** Bewegung beim Speichern: die gewählte, sonst die erkannte (falls Name oder Beschreibung etwas Passendes enthält). */
+const nxMove = () => { const n = U.neu; if (n && n.made) return n.mv; const g = guess(nxText(), { m: $('#nx_m').value }); return g[0].score >= 2 ? g[0].k : null; };
 /** Vorschau der eigenen Übung: Text auswerten, Vorschläge zeigen. */
 function nxUpdate(full) {
   const n = U.neu; if (!n || !$('#nx_n')) return;
-  n.m = $('#nx_m').value; const g = guess($('#nx_n').value + ' ' + $('#nx_h').value, n);
+  n.m = $('#nx_m').value; if (!n.made) return; const g = guess(nxText(), n);
   if (!n.pick || !g.find((x) => x.k === n.mv)) { n.mv = g[0].k; n.pick = 0; }
   const chips = g.map((x) => `<button class="chip ${x.k === n.mv ? 'on' : ''}" data-a="nxpick" data-k="${x.k}">${moveName(x.k)}</button>`).join('');
+  $('#nx_hint').textContent = g[0].score >= 2 ? `Erkannt: ${moveName(n.mv)}. Passt es nicht, tippe unten eine andere Bewegung an.` : 'Keine passende Bewegung erkannt. Beschreibe die Übung genauer (z. B. „Klimmzug“, „Kniebeuge“, „Plank“) oder wähle unten eine aus.';
   if (full || !$('#nx_chips')) $('#nx_prev').innerHTML = `${media(n, 'anim')}<div class="chips" id="nx_chips">${chips}</div>`; else $('#nx_chips').innerHTML = chips;
 }
 
@@ -377,7 +382,8 @@ const A = {
   fcat: (d) => { U.f.c = d.v; render(); },
   skill: (d) => { S.skills[d.id] ? delete S.skills[d.id] : S.skills[d.id] = 1; save(); render(); },
   newex: newExSheet, nxpick: (d) => { U.neu.mv = d.k; U.neu.pick = 1; nxUpdate(); },
-  saveex: () => { const n = $('#nx_n').value.trim(); if (!n) return toast('Bitte einen Namen eingeben'); S.custom.push({ id: 'x' + Date.now().toString(36), n, own: 1, p: 'custom', c: $('#nx_c').value, t: +$('#nx_t').value, m: $('#nx_m').value, e: $('#nx_e').value, l: +$('#nx_l').value, h: $('#nx_h').value.trim(), mv: U.neu && U.neu.mv }); reindex(); save(); closeSheet(); render(); toast('Übung gespeichert'); },
+  nxmake: () => { if (!nxText()) return toast('Bitte erst Name oder Beschreibung eingeben'); const n = U.neu; n.made = 1; n.pick = 0; $('#nx_make').textContent = '↻ Neu erstellen'; nxUpdate(true); },
+  saveex: () => { const n = $('#nx_n').value.trim(); if (!n) return toast('Bitte einen Namen eingeben'); S.custom.push({ id: 'x' + Date.now().toString(36), n, own: 1, p: 'custom', c: $('#nx_c').value, t: +$('#nx_t').value, m: $('#nx_m').value, e: $('#nx_e').value, l: +$('#nx_l').value, h: $('#nx_h').value.trim(), mv: nxMove() }); reindex(); save(); closeSheet(); render(); toast('Übung gespeichert'); },
   delex: (d) => { if (!confirm('Übung löschen? Sie verschwindet auch aus deinen Plänen.')) return; S.custom = S.custom.filter((e) => e.id !== d.id); S.plans.forEach((p) => p.days.forEach((x) => x.items = x.items.filter((i) => i.ex !== d.id))); reindex(); save(); closeSheet(); render(); },
   stat: (d) => { U.stat = d.k; render(); },
   delsession: () => { if (!confirm('Diese Einheit löschen?')) return; S.log = S.log.filter((s) => s.id !== U.arg.id); save(); go('stats'); },

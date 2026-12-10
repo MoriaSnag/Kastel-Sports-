@@ -50,7 +50,8 @@ const out = process.argv[2];
   await tap('[data-a=tab][data-p=lib]'); await tap('[data-a=go][data-p=skills]'); await tap('[data-a=skill][data-id=klimmzug]'); await shot('17-skills');
   await tap('.step span[data-id=front_lever]'); await shot('18-figur'); await tap('[data-a=close]');
   // eigene Übung
-  await tap('[data-a=go][data-p=lib]'); await tap('[data-a=newex]'); await p.fill('#nx_n', 'Sandsack tragen'); await tap('[data-a=saveex]');
+  await tap('[data-a=go][data-p=lib]'); await tap('[data-a=newex]'); ok(!(await p.$('#nx_prev .media')), 'Animation ohne Knopfdruck'); await p.fill('#nx_n', 'Negative Klimmzüge'); await tap('[data-a=nxmake]'); await p.waitForTimeout(400); await shot('19-eigene-uebung');
+  ok(await p.evaluate(() => FW.U().neu.mv === 'pullneg'), 'Animation nicht erstellt'); await tap('[data-a=saveex]');
   ok(await p.evaluate(() => FW.S().custom.length === 1), 'eigene Übung fehlt');
   // Neuladen behält alles
   await p.reload(); ok(await p.evaluate(() => FW.S().log.length === 6 && FW.S().plans.length === 1), 'Speichern klappt nicht');
