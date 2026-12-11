@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EXERCISES } from '../js/exercises.js';
-import { GOALS, SKILLS, EQ_SETS, MUS, MUSF, EQ, generate, musclesOf, overlap, inGroup } from '../js/plans.js';
+import { GOALS, SKILLS, EQ_SETS, MUS, MUSF, EQ, generate, musclesOf, overlap, inGroup, defItem, restFor, REST } from '../js/plans.js';
 import { kcal, metric, trend, bmr, tdee } from '../js/stats.js';
 
 const by = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
@@ -145,4 +145,26 @@ test('Namen: englisch, deutscher Name als Suchbegriff, keine doppelten Namen', (
   assert.equal(by.liegestuetz.n, 'Push-ups'); assert.equal(by.liegestuetz.d, 'Liegestütze');
   assert.equal(new Set(EXERCISES.map((e) => e.n.toLowerCase())).size, EXERCISES.length);
   for (const e of EXERCISES) assert.ok(!/[äöüßÄÖÜ]/.test(e.n), 'deutscher Name: ' + e.n);
+});
+
+test('Pausen richten sich nach Kategorie und Stufe', () => {
+  const ex = (p, l = 1, t = 0) => ({ id: 'x', p, l, t, c: 'c' });
+  const sq = ex('squat', 1);
+  assert.deepEqual([1, 2, 3].map((l) => restFor(sq, l, 'main', 'kraft')), [120, 180, 210]);
+  assert.deepEqual([1, 2, 3].map((l) => restFor(sq, l, 'acc', 'muskel')), [90, 120, 150]);
+  assert.deepEqual([1, 2, 3].map((l) => restFor(sq, l, 'iso', 'muskel')), [60, 75, 90]);
+  assert.deepEqual([1, 2, 3].map((l) => restFor(sq, l, 'acc', 'fett')), [45, 30, 30]);
+  assert.deepEqual([1, 2, 3].map((l) => restFor(ex('hiit', 1, 1), l)), [60, 30, 15]);
+  assert.deepEqual([1, 2, 3].map((l) => restFor(ex('plyo'), l)), [60, 90, 120]);
+  assert.deepEqual([1, 2, 3].map((l) => restFor(ex('skill_hs', 1, 1), l)), [120, 150, 180]);
+  assert.deepEqual([1, 2, 3].map((l) => restFor(ex('physio', 1, 1), l)), [30, 30, 45]);
+  assert.equal(restFor(ex('mob', 1, 1), 3), 10);
+  assert.equal(restFor(ex('cardio', 1, 1), 2), 0);
+  assert.equal(restFor(ex('squat', 3), 2, 'main', 'kraft'), 210, 'schwere Übung +30 s');
+  assert.equal(defItem(sq, 3, 'main', 'kraft').rest, 210);
+  for (const g of GOALS) for (const f of g.focus) for (const lvl of [1, 2, 3]) {
+    const p = generate({ goal: g.id, focus: f.id, lvl, eq: EQ_SETS[3].eq, days: 3 }, EXERCISES);
+    for (const d of p.days) for (const it of d.items) assert.ok(it.rest >= 0 && it.rest <= 240, g.id + '/' + f.id + ' ' + it.ex + ' Pause ' + it.rest);
+  }
+  assert.ok(Object.values(REST).every((r) => r.length === 4));
 });
