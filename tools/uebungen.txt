@@ -1,5 +1,6 @@
 # Ein ~ hinter dem englischen Namen tauscht die beiden Fotos (wenn das erste nur die Ausgangslage zeigt).
 # id|Name|Name in free-exercise-db (oder -)|Muster|Muskel|Gerät|r=Wdh t=Zeit|Level|Bereich k/c/a/m|Hinweis
+# Physio-Übungen (Bereich p) haben ein 11. Feld: Körperpartie schulter|nacken|ruecken|huefte|knie|fuss
 liegestuetz|Liegestütze|Pushups|push_h|brust|none|r|1|c|Körper bildet eine Linie, Ellbogen etwa 45° zum Körper, Brust bis knapp über den Boden.
 knie_liegestuetz|Knie-Liegestütze|-|push_h|brust|none|r|1|c|Knie am Boden, Hüfte bleibt gestreckt. Guter Einstieg zur Liegestütze.
 erhoehte_liegestuetz|Liegestütze mit erhöhten Händen|Incline Push-Up|push_h|brust|none|r|1|c|Hände auf Bank oder Tisch. Je höher die Hände, desto leichter.
@@ -211,3 +212,29 @@ hund|Herabschauender Hund|-|mob|schulter|none|t|1|m|Hüfte hoch, Rücken lang, F
 kobra|Kobra|-|mob|bauch|none|t|1|m|Bauchlage, Oberkörper aufdrücken, Schultern weg von den Ohren.
 bruecke|Brücke|-|mob|schulter|none|t|2|m|Hände neben den Kopf, Hüfte und Brust nach oben drücken.
 inchworm|Inchworm|Inchworm|mob|ganz|none|r|1|m|Aus dem Stand mit den Händen in die Liegestütz laufen und zurück.
+# Physio / Reha – 11. Feld = Körperpartie (schulter, nacken, ruecken, huefte, knie, fuss)
+aussenrot_band|Schulter-Außenrotation mit Band|-|physio|schulter|band|r|1|p|Ellbogen bleibt am Körper (Handtuch einklemmen), Unterarm langsam nach außen drehen und kontrolliert zurück.|schulter
+innenrot_band|Schulter-Innenrotation mit Band|-|physio|schulter|band|r|1|p|Band seitlich befestigen, Ellbogen am Körper, Unterarm zum Bauch drehen.|schulter
+aussenrot_90|Außenrotation 90° mit Band|-|physio|schulter|band|r|2|p|Oberarm auf Schulterhöhe, Ellbogen 90° gebeugt, Unterarm von waagerecht nach oben drehen.|schulter
+wandengel|Wand-Engel (Wall Slides)|-|physio|schulter|none|r|1|p|Rücken und Arme an der Wand, Arme langsam hoch- und wieder runtergleiten lassen.|schulter
+y_heben|Y-Heben in Bauchlage|-|physio|schulter|none|r|1|p|Arme in Y-Form, Daumen nach oben, Schulterblätter nach hinten-unten ziehen und Arme leicht anheben.|schulter
+pendel|Pendelübung|-|physio|schulter|none|t|1|p|Vorgebeugt abstützen, den freien Arm locker hängen und kleine Kreise pendeln lassen.|schulter
+liegestuetz_plus|Liegestütz-Plus (Serratus)|-|physio|schulter|none|r|1|p|Arme bleiben gestreckt, nur die Schulterblätter zusammen- und auseinanderschieben.|schulter
+kinn_einziehen|Kinn einziehen (Chin Tuck)|-|physio|ruecken|none|r|1|p|Aufrecht sitzen, Kinn waagerecht nach hinten schieben (Doppelkinn), kurz halten.|nacken
+nacken_seit|Seitliche Nackendehnung|-|physio|ruecken|none|t|1|p|Ohr Richtung Schulter neigen, gegenüberliegende Schulter tief halten.|nacken
+nacken_drehen|Kopf drehen (Nacken-Rotation)|-|physio|ruecken|none|r|1|p|Aufrecht sitzen, Kopf langsam nach links und rechts drehen, ohne Schwung.|nacken
+bws_rotation|Brustwirbelsäulen-Rotation im Sitzen|-|physio|ruecken|none|r|1|p|Becken bleibt ruhig, nur der Oberkörper dreht. Arme vor der Brust verschränkt.|ruecken
+bird_dog|Vierfüßler Arm-Bein-Strecken (Bird Dog)|-|physio|ruecken_u|none|r|1|p|Gegenüberliegenden Arm und Bein lang strecken, Rücken bleibt flach, kein Hohlkreuz.|ruecken
+becken_kippen|Beckenkippen in Rückenlage|-|physio|ruecken_u|none|r|1|p|Knie aufgestellt, unteren Rücken sanft in den Boden drücken und wieder lösen.|ruecken
+mckenzie|Rückenstreckung in Bauchlage (McKenzie)|-|physio|ruecken_u|none|r|1|p|Becken bleibt am Boden, mit den Armen nur den Oberkörper hochdrücken.|ruecken
+knie_brust|Knie zur Brust|-|physio|ruecken_u|none|t|1|p|In Rückenlage beide Knie mit den Händen sanft zur Brust ziehen.|ruecken
+monster_walk|Seitgehen mit Miniband|-|physio|po|band|r|1|p|Band um die Knöchel, leicht in die Knie, seitliche Schritte mit Spannung im Band.|huefte
+hueft_abd|Hüftabduktion im Stehen|-|physio|po|none|r|1|p|Aufrecht stehen, gestrecktes Bein langsam zur Seite heben, Oberkörper bleibt gerade.|huefte
+fire_hydrant|Vierfüßler Knie seitlich heben|-|physio|po|none|r|1|p|Im Vierfüßlerstand das gebeugte Knie zur Seite heben, Becken nicht kippen.|huefte
+bein_gestreckt|Gestrecktes Beinheben|-|physio|quad|none|r|1|p|Ein Knie aufgestellt, das andere Bein gestreckt anspannen und auf Kniehöhe anheben.|knie
+fersengleiten|Fersengleiten|-|physio|quad|none|r|1|p|In Rückenlage die Ferse langsam zum Po schieben und wieder strecken.|knie
+knie_strecken|Kniestrecken im Sitzen|-|physio|quad|none|r|1|p|Auf einem Stuhl das Bein ganz strecken, Oberschenkel anspannen, langsam absenken.|knie
+step_down|Stufenabstieg (Step-down)|-|physio|quad|none|r|2|p|Auf einer Stufe stehen, die andere Ferse langsam Richtung Boden senken, Knie zeigt über den Fuß.|knie
+einbeinstand|Einbeinstand|-|physio|waden|none|t|1|p|Auf einem Bein stehen, Knie leicht gebeugt, Blick nach vorn. Schwerer: Augen schließen.|fuss
+waden_exz|Exzentrisches Wadenabsenken|-|physio|waden|none|r|2|p|Auf beiden Zehen hoch, dann auf einem Bein langsam die Ferse unter die Stufe senken.|fuss
+knie_wand|Knie-zur-Wand (Sprunggelenk)|-|physio|waden|none|r|1|p|Im Ausfallschritt vor der Wand das vordere Knie zur Wand schieben, Ferse bleibt unten.|fuss

@@ -243,38 +243,122 @@ Object.assign(BY_ID, {
   burpees: 'burpee', hampelmann: 'jackx', mountain: 'climber', schattenboxen: 'boxing', box_jump: 'boxjump', skater: 'skater', kb_thruster: 'thruster',
   katze_kuh: 'catcow', kindhaltung: 'child', weltbeste: 'wgs', hueftbeuger: 'hipflex', beinb_dehnen: 'seatfold', quad_dehnen: 'quadst', waden_dehnen: 'calfst', po_dehnen: 'fig4', pancake: 'pancake2', brust_dehnen: 'chestst', schulter_dehnen: 'shst', trizeps_dehnen: 'trist', armkreisen: 'armcirc', handgelenke: 'wrist', inchworm: 'inch',
 });
-export const moveOf = (e) => MOVES[e.mv] || MOVES[BY_ID[e.id] || BY_PAT[e.p] || BY_MUS[e.m] || 'stand'];
+// ---------- Physio / Reha (Recovery) ----------
+// Neue Schlüssel nur hier: hs/hr = Kopf seitlich neigen/drehen, rt = Oberkörper gegen das Becken drehen (Grad), el = Ellbogen-Richtung (m),
+// cam = Blickwinkel der Kamera (Grad), Geräte 'bandx' (Band zur Tür) und 'loop' (Miniband um die Knöchel).
+const STOOL = ['box', 32, 68, 20], SITP = { h: [44, 66], s: [44, 40], ha: [56, 64, 0.16], f: [61, 90] }, QUAD = { h: [40, 70], s: [66, 68], ha: [68, 90], f: [20, 88] };
+Object.assign(MOVES, {
+  physER: { a: { ...STAND, ha: [63, 43, 0.2] }, b: { ha: [50, 48.4, 0.46] }, p: [FLOOR, ['bandh']], el: -0.25, cam: 55, an: 'f', dur: 3 },
+  physIR: { a: { ...STAND, ha: [50, 48.4, 0.46], ha2: [53, 55] }, b: { ha: [60, 45, 0.04] }, p: [FLOOR, ['bandx', 58, 43, 0.85]], el: -0.25, cam: 55, an: 'f', dur: 3 },
+  physER90: { a: { ...STAND, ha: [68.4, 30, 0.46], ha2: [53, 55] }, b: { ha: [50, 11.6, 0.46] }, p: [FLOOR, ['bandx', 96, 30, 0.46]], cam: 50, an: 'f', dur: 3 },
+  wallangel: { a: { ...STAND, ha: [48, 11.6, 0.46], ha2: [48, 11.6, 0.46] }, b: { ha: [48, 4, 0.3], ha2: [48, 4, 0.3] }, p: [FLOOR, ['wall', 51]], view: 'front', an: 'f', dur: 3.4 },
+  yraise: { a: { h: [50, 86], s: [76, 85], ha: [100, 88, 0.45], f: [16, 88] }, b: { s: [76, 82], ha: [99, 75, 0.45] }, p: [FLOOR], cam: 45, dur: 3 },
+  pendel: { a: { h: [44, 58], s: [67, 47], ha: [64, 72, 0.12], ha2: [78, 60], f: [50, 90], f2: [36, 90] }, b: { ha: [72, 71, 0.34] }, p: [FLOOR, ['box', 72, 60, 24]], lin: 1, dur: 2.6, an: 'f', cam: 45 },
+  pushplus: { a: { ...PUSH, h: [44, 74], s: [70, 62] }, b: { h: [44, 72], s: [70, 59], shr: -10 }, p: [FLOOR] },
+  chintuck: { a: { ...SITP }, b: { s: [42, 40], hd: -22 }, p: [FLOOR, STOOL], an: 'h', hold: 1, dur: 3, cam: 15 },
+  necktilt: { a: { ...SITP }, b: { hs: 32 }, p: [FLOOR, STOOL], an: 'h', hold: 1, dur: 4, view: 'front' },
+  neckturn: { a: { ...SITP, hr: -55 }, b: { hr: 55 }, p: [FLOOR, STOOL], an: 'h', lin: 1, dur: 4, view: 'front' },
+  bwsrot: { a: { ...SITP, ha: [50, 45, -0.1], ha2: [50, 45, -0.1] }, b: { rt: 45, ha: [51, 45, 0.035], ha2: [45.5, 45, -0.177] }, p: [FLOOR, STOOL], an: 'h', dur: 3.4, view: 'front' },
+  birddog: { a: { ...QUAD, ha2: [68, 90], f2: [20, 88] }, b: { ha: [96, 64, 0.2], f2: [0, 66, 0.1] }, p: [FLOOR], an: 'f', c2: null, dur: 3.4 },
+  pelvtilt: { a: { s: [24, 86], ha: [44, 88, 0.26], h: [50, 86], f: [68, 90] }, b: { h: [50, 85], c: 12 }, p: [FLOOR], an: 'h', hold: 1, dur: 3 },
+  mckenzie: { a: { h: [40, 87], s: [64, 85], ha: [66, 89], f: [6, 88] }, b: { s: [61, 63], ha: [67, 89] }, p: [FLOOR], an: 'h', dur: 3.4 },
+  kneechest: { a: { ...SUP, ha: [44, 70, 0.16], f: [56, 72] }, b: { ha: [40, 68, 0.16], f: [50, 70], c: 15 }, p: [FLOOR], an: 'h', kb: 1, hold: 1, dur: 4 },
+  monster: { a: { h: [50, 60], s: [54, 34], ha: [58, 52, 0.22], f: [50, 90, 0.18], f2: [50, 90, 0.18] }, b: { f: [50, 90, 0.38], f2: [50, 90, 0.08] }, p: [FLOOR, ['loop']], view: 'front', an: 'h', lin: 1, dur: 1.8 },
+  hipabd: { a: { ...STAND, f: [50, 90, 0.09], ha2: [56, 52, 0.22] }, b: { f: [50, 84, 0.46] }, p: [FLOOR], view: 'front', an: 'f', dur: 2.6 },
+  hydrant: { a: { ...QUAD, f: [20, 88, 0.09], f2: [20, 88] }, b: { f: [24, 76, 0.42] }, p: [FLOOR], an: 'ha', c2: null, cam: 75, dur: 2.6 },
+  slr: { a: { ...SUP, ha: [44, 88, 0.26], f: [84, 89], f2: [66, 90] }, b: { f: [80, 72] }, p: [FLOOR], an: 'h', dur: 2.8 },
+  heelslide: { a: { ...SUP, ha: [44, 88, 0.26], f: [84, 89], f2: [66, 90] }, b: { f: [64, 89] }, p: [FLOOR], an: 'h', dur: 3 },
+  kneeext: { a: { ...SITP, s: [43, 40], ha: [46, 68, 0.22], f2: [61, 90] }, b: { f: [78, 67] }, p: [FLOOR, STOOL], an: 'h', dur: 2.8 },
+  stepdown: { a: { h: [46, 48], s: [47, 22], ha: [54, 46], f: [46, 82], f2: [54, 76] }, b: { h: [42, 57], s: [50, 32], ha: [58, 54], f2: [56, 90] }, p: [FLOOR, ['box', 34, 82, 20]], an: 'f', c2: null, cam: 12, dur: 3 },
+  balance: { a: { ...STAND, ha: [54, 55, 0.3], f2: [56, 74] }, b: { h: [50, 57], s: [51, 31], ha: [55, 55, 0.32], f2: [57, 73] }, p: [FLOOR], hold: 1, an: 'f', dur: 3 },
+  calfecc: { a: { h: [50, 35], s: [50, 9], ha: [53, 34], f: [50, 69], f2: [42, 62] }, b: { h: [50, 41], s: [50, 15], ha: [53, 40], f: [50, 75] }, p: [FLOOR, ['box', 48, 72, 22]], an: 'f', c2: null, dur: 4 },
+  kneewall: { a: { h: [44, 60], s: [50, 34], ha: [72, 40], ha2: [72, 40], f: [60, 90], f2: [34, 90] }, b: { h: [49, 62], s: [56, 36], ha: [76, 40], ha2: [76, 40] }, p: [FLOOR, ['wall', 84]], an: 'f', cam: -25, dur: 3 },
+});
+Object.assign(BY_ID, { aussenrot_band: 'physER', innenrot_band: 'physIR', aussenrot_90: 'physER90', wandengel: 'wallangel', y_heben: 'yraise', pendel: 'pendel', liegestuetz_plus: 'pushplus',
+  kinn_einziehen: 'chintuck', nacken_seit: 'necktilt', nacken_drehen: 'neckturn', bws_rotation: 'bwsrot', bird_dog: 'birddog', becken_kippen: 'pelvtilt', mckenzie: 'mckenzie', knie_brust: 'kneechest',
+  monster_walk: 'monster', hueft_abd: 'hipabd', fire_hydrant: 'hydrant', bein_gestreckt: 'slr', fersengleiten: 'heelslide', knie_strecken: 'kneeext', step_down: 'stepdown', einbeinstand: 'balance', waden_exz: 'calfecc', knie_wand: 'kneewall' });
+BY_PAT.physio = 'stand';
+// Eigene Animation aus dem Baukasten (e.anim): eine Arbeitskopie, damit Zwischenwerte der 3D-Figur nicht mitgespeichert werden.
+let OWN = new WeakMap();
+export const ownReset = () => { OWN = new WeakMap(); };
+const okPt = (p) => Array.isArray(p) && p.length >= 2 && p.every((x) => Number.isFinite(x));
+export const validAnim = (m) => !!(m && m.a && m.b && Array.isArray(m.p) && ['h', 's', 'ha', 'f'].every((k) => okPt(m.a[k])) && Object.values(m.b).every((v) => typeof v === 'number' || okPt(v)));
+const own = (m) => { let c = OWN.get(m); if (!c) { c = JSON.parse(JSON.stringify(m)); OWN.set(m, c); } return c; };
+export const moveOf = (e) => (e.anim && validAnim(e.anim) ? own(e.anim) : null) || MOVES[e.mv] || MOVES[BY_ID[e.id] || BY_PAT[e.p] || BY_MUS[e.m] || 'stand'];
+/** Bewegung aus der Bibliothek (Vorlage für den Baukasten) und alle Namen dafür. */
+export const moveByKey = (k) => MOVES[k];
+export const moveKeys = () => Object.keys(MOVES);
 
 // ---------- Beschreibung → Bewegung (für eigene Übungen) ----------
 // Kein Sprachmodell: Die Beschreibung wird nach Schlüsselwörtern durchsucht und der passendsten Bewegung zugeordnet.
 const WORDS = {
-  pushup: 'liegestütz push-up pushup drücken boden brust', pushwide: 'liegestütz weit breit', pushclose: 'liegestütz eng diamant trizeps', inclpush: 'liegestütz erhöht hände bank schräg', declpush: 'liegestütz füße erhöht decline',
-  pike: 'pike schulter liegestütz hüfte hoch', hspuwall: 'handstand liegestütz wand drücken kopfüber', hs: 'handstand kopfüber halten', dips: 'dips barren stütz beugen', benchdip: 'dips bank stuhl trizeps', ringdip: 'dips ringe',
-  bench: 'bankdrücken langhantel bank liegen drücken brust', benchdb: 'bankdrücken kurzhantel bank liegen drücken', incline: 'schrägbank langhantel drücken', inclinedb: 'schrägbank kurzhantel drücken', floorpress: 'boden liegen drücken kurzhantel', fly: 'fliegende flys bank kurzhantel arme öffnen', crossover: 'kabel cross brust zusammenführen stehen', chestpress: 'brustpresse maschine sitzen drücken',
-  ohp: 'schulterdrücken überkopf langhantel stehen drücken', ohpdb: 'schulterdrücken überkopf kurzhantel drücken', ohpkb: 'kettlebell drücken überkopf', latraise: 'seitheben seitlich arme heben kurzhantel schulter', frontraise: 'frontheben vorne arme heben', revfly: 'reverse fly vorgebeugt hintere schulter arme öffnen', facepull: 'face pull kabel gesicht ziehen', pullapart: 'band auseinander ziehen pull apart', shrug: 'shrugs schultern heben nacken',
-  hang: 'hängen stange aushängen halten', pullup: 'klimmzug stange hochziehen pull-up', pullwide: 'klimmzug weit breit', pullclose: 'klimmzug eng untergriff chin', pulldown: 'latzug latziehen kabel sitzen ziehen', row: 'rudern tisch stange körper hochziehen australian', rowring: 'rudern ringe', bentrow: 'rudern vorgebeugt langhantel ziehen', bentrowdb: 'rudern vorgebeugt kurzhantel ziehen', cablerow: 'rudern kabel sitzen ziehen', backext: 'rückenstrecker hyperextension oberkörper heben', mu: 'muscle-up stange über',
-  curldb: 'curl bizeps kurzhantel arme beugen', curlbb: 'curl bizeps langhantel sz', curlcable: 'curl kabel band bizeps', pushdown: 'trizeps drücken kabel seil runter', tricepoh: 'trizeps über kopf strecken', skull: 'stirndrücken skullcrusher liegen trizeps', kickback: 'kickback trizeps vorgebeugt strecken', farmer: 'tragen gehen gewichte farmer walk',
-  squat: 'kniebeuge hocke beugen beine squat', squatbb: 'kniebeuge langhantel nacken squat', squatfront: 'frontkniebeuge langhantel vorne', goblet: 'goblet kniebeuge kettlebell sandsack vor brust halten', jump: 'sprung kniebeuge springen hoch', pistol: 'einbeinig kniebeuge pistol', legpress: 'beinpresse maschine drücken beine', legext: 'beinstrecker sitzen strecken', legcurl: 'beinbeuger liegen beugen', wallsit: 'wandsitzen wand halten sitzen',
-  lunge: 'ausfallschritt schritt nach vorne lunge', lungedb: 'ausfallschritt kurzhantel gewichte', bulgariandb: 'bulgarian split fuß erhöht hinten', stepup: 'step up aufsteigen kiste bank steigen', bridge_g: 'beckenheben brücke po glute bridge hüfte heben liegen', hipthrust: 'hip thrust langhantel hüfte bank', donkey: 'vierfüßler bein nach hinten kick po', nordic: 'nordic knien nach vorne ablassen',
-  hinge: 'vorbeugen hüfte kreuzheben ohne gewicht', hingedb: 'rumänisch kreuzheben kurzhantel vorbeugen', hingebb: 'rumänisch kreuzheben langhantel', deadlift: 'kreuzheben langhantel boden heben deadlift', sumo: 'sumo kreuzheben breit', goodmorning: 'good morning langhantel nacken vorbeugen', swing: 'kettlebell swing schwingen', calf: 'wadenheben zehenspitzen fersen heben', calfdb: 'wadenheben kurzhantel',
-  plank: 'plank unterarmstütz stütz halten brett', sideplank: 'seitstütz seitlich plank', hollow: 'hollow body schiffchen halten rücken liegen', crunch2: 'crunch bauch aufrollen', situp: 'sit-up situp aufsetzen', revcrunch: 'reverse crunch knie zur brust becken heben', legraise: 'beinheben liegen beine heben', bicycle: 'fahrrad crunch ellbogen knie', twist: 'russian twist drehen sitzen rotation', flutter: 'flutter kicks beine wechselnd', vup: 'klappmesser v-up', deadbug: 'dead bug käfer arm bein strecken rücken', climber: 'mountain climber bergsteiger knie ziehen stütz', wheel: 'bauchroller ab wheel ausrollen', kneeraise: 'hängen knie heben stange', hlegraise: 'hängen beine heben stange', lsit: 'l-sit stütz beine gestreckt halten', pallof: 'pallof anti rotation kabel band vor brust',
-  run: 'laufen joggen rennen', walk: 'gehen spazieren wandern marschieren', sprint: 'sprint schnell rennen intervall', cycle: 'rad fahrrad ergometer treten spinning', rowergo: 'rudergerät ruderergometer', stride: 'crosstrainer ellipse', step: 'stepper treppe steigen', rope: 'seilspringen seil springen', burpee: 'burpee', jackx: 'hampelmann jumping jack', boxing: 'boxen schlagen schattenboxen sandsack', boxjump: 'box jump kiste springen aufspringen', skater: 'skater seitlich springen', thruster: 'thruster kniebeuge drücken überkopf', swim: 'schwimmen kraulen wasser',
-  catcow: 'katze kuh vierfüßler rücken rund', child: 'kindhaltung knien ablegen dehnen', hipflex: 'hüftbeuger dehnen kniend', seatfold: 'vorbeuge sitzen beinbeuger dehnen', quadst: 'oberschenkel dehnen ferse po stehen', calfst: 'wade dehnen wand', chestst: 'brust dehnen arme öffnen', armcirc: 'armkreisen arme kreisen', inch: 'inchworm hände vorlaufen', deepsquat: 'tiefe hocke halten', stand: 'stehen stand',
+  pushup: 'liegestütz pushup drücken boden brust', pushwide: 'Liegestütz_weit weit breit', pushclose: 'Liegestütz_eng eng diamant trizeps', inclpush: 'Liegestütz_erhöht erhöht hände bank schräg', declpush: 'Liegestütz_Füße_hoch füße erhöht decline',
+  pike: 'pike pikepushup schulter liegestütz hüfte hoch', hspuwall: 'Handstand-Liegestütz_Wand liegestütz wand drücken kopfüber', hs: 'Handstand halten kopfüber halten', dips: 'dips barren stütz beugen', benchdip: 'Dips_Bank bank stuhl trizeps', ringdip: 'Dips_Ringe ringe',
+  bench: 'bankdrücken langhantel bank liegen drücken brust', benchdb: 'Bankdrücken_Kurzhantel kurzhantel bank liegen drücken', incline: 'schrägbank langhantel drücken', inclinedb: 'Schrägbank_Kurzhantel kurzhantel drücken', floorpress: 'Bodendrücken boden liegen drücken kurzhantel', fly: 'fliegende flys bank kurzhantel arme öffnen', crossover: 'Cable_Crossover kabel cross brust zusammenführen stehen', chestpress: 'brustpresse maschine sitzen drücken',
+  ohp: 'schulterdrücken überkopf langhantel stehen drücken', ohpdb: 'Schulterdrücken_Kurzhantel überkopf kurzhantel drücken', ohpkb: 'Kettlebell-Drücken drücken überkopf', latraise: 'seitheben seitlich arme heben kurzhantel schulter', frontraise: 'frontheben vorne arme heben', revfly: 'Reverse_Fly vorgebeugt hintere schulter arme öffnen', facepull: 'Face_Pull kabel gesicht ziehen', pullapart: 'Pull_Apart band auseinander ziehen', shrug: 'shrugs schultern heben nacken',
+  hang: 'hängen deadhang stange aushängen halten', pullup: 'klimmzug pullup chinup stange hochziehen', pullwide: 'Klimmzug_weit weit breit', pullclose: 'Klimmzug_eng eng untergriff chin', pulldown: 'latzug latziehen kabel sitzen ziehen', row: 'Australian_Pull-up rudern tisch stange körper hochziehen australian invertedrow', rowring: 'Rudern_Ringe ringe', bentrow: 'Rudern_vorgebeugt vorgebeugt langhantel ziehen', bentrowdb: 'Rudern_Kurzhantel vorgebeugt kurzhantel ziehen', cablerow: 'Rudern_Kabel kabel sitzen ziehen', backext: 'rückenstrecker hyperextension oberkörper heben', mu: 'Muscle-up stange über',
+  curldb: 'Bizeps-Curl_Kurzhantel bizeps kurzhantel arme beugen', curlbb: 'Curl_Langhantel bizeps langhantel sz', curlcable: 'Curl_Kabel kabel band bizeps', pushdown: 'Trizepsdrücken trizeps drücken kabel seil runter', tricepoh: 'Trizeps_über_Kopf über kopf strecken', skull: 'stirndrücken skullcrusher liegen trizeps', kickback: 'kickback trizeps vorgebeugt strecken', farmer: 'Farmer_Walk tragen gehen gewichte farmer walk',
+  squat: 'kniebeuge squat hocke beugen beine airsquat', squatbb: 'langhantelkniebeuge kniebeuge langhantel nacken squat', squatfront: 'frontkniebeuge langhantel vorne', goblet: 'goblet kniebeuge kettlebell sandsack vor brust halten', jump: 'Jump_Squat hocke sprung kniebeuge springen hoch hocksprung strecksprung', pistol: 'Pistol_Squat pistol einbeinig kniebeuge', legpress: 'beinpresse maschine drücken beine', legext: 'beinstrecker sitzen strecken', legcurl: 'beinbeuger liegen beugen', wallsit: 'wandsitzen wand halten sitzen',
+  lunge: 'ausfallschritt lunge schritt nach vorne', lungedb: 'Ausfallschritt_Kurzhantel kurzhantel gewichte', bulgariandb: 'Bulgarian_Split_Squat_Kurzhantel split fuß erhöht hinten', stepup: 'Step-up aufsteigen kiste bank steigen', bridge_g: 'beckenheben glutebridge po hüfte heben liegen', hipthrust: 'Hip_Thrust langhantel hüfte bank', donkey: 'Donkey_Kick vierfüßler bein nach hinten kick po', nordic: 'nordic knien nach vorne ablassen',
+  hinge: 'vorbeugen hüfte kreuzheben ohne gewicht', hingedb: 'Rumänisches_Kreuzheben rumänisch kreuzheben kurzhantel vorbeugen', hingebb: 'Rumänisches_Kreuzheben_Langhantel rumänisch kreuzheben langhantel', deadlift: 'kreuzheben langhantel boden heben deadlift', sumo: 'sumo kreuzheben breit', goodmorning: 'Good_Morning morning langhantel nacken vorbeugen', swing: 'Kettlebell_Swing swing schwingen', calf: 'wadenheben zehenspitzen fersen heben', calfdb: 'Wadenheben_Kurzhantel kurzhantel',
+  plank: 'plank unterarmstütz stütz halten brett', sideplank: 'Seitstütz seitlich plank', hollow: 'Hollow_Body hollow schiffchen halten rücken liegen', crunch2: 'crunch bauch aufrollen', situp: 'Sit-up aufsetzen', revcrunch: 'Reverse_Crunch crunch knie zur brust becken heben', legraise: 'Beinheben liegen beine heben', bicycle: 'Fahrrad-Crunch crunch ellbogen knie', twist: 'Russian_Twist twist drehen sitzen rotation', flutter: 'Flutter_Kicks kicks beine wechselnd', vup: 'klappmesser vup', deadbug: 'Dead_Bug käfer arm bein strecken rücken', climber: 'Mountain_Climber bergsteiger mountain climber knie ziehen stütz', wheel: 'bauchroller ab wheel ausrollen', kneeraise: 'Knieheben_hängend hängen knie heben stange', hlegraise: 'Beinheben_hängend hängen beine heben stange', lsit: 'L-Sit stütz beine gestreckt halten', pallof: 'pallof anti rotation kabel band vor brust',
+  run: 'laufen joggen rennen', walk: 'gehen spazieren wandern marschieren', sprint: 'sprint schnell rennen intervall', cycle: 'Radfahren rad fahrrad ergometer treten spinning', rowergo: 'rudergerät ruderergometer', stride: 'crosstrainer ellipse', step: 'stepper treppe steigen', rope: 'seilspringen seil springen', burpee: 'burpee', jackx: 'hampelmann jumpingjack', boxing: 'boxen schlagen schattenboxen sandsack', boxjump: 'Box_Jump kiste springen aufspringen', skater: 'skater seitlich springen', thruster: 'thruster kniebeuge drücken überkopf', swim: 'schwimmen kraulen wasser',
+  catcow: 'Katze-Kuh kuh vierfüßler rücken rund', child: 'kindhaltung knien ablegen dehnen', hipflex: 'hüftbeuger dehnen kniend', seatfold: 'vorbeuge sitzen beinbeuger dehnen', quadst: 'Oberschenkeldehnung oberschenkel dehnen ferse po stehen', calfst: 'Wadendehnung wade dehnen wand', chestst: 'Brustdehnung brust dehnen arme öffnen', armcirc: 'armkreisen arme kreisen', inch: 'inchworm raupe hände vorlaufen', deepsquat: 'Tiefe_Hocke hocke halten', stand: 'stehen stand',
+  kneepush: 'Knie-Liegestütz knie liegestütz kniend', archer: 'Archer-Liegestütz archer bogenschütze liegestütz seitlich', ppush: 'Pseudo-Planche planche liegestütz vorlehnen', pikehi: 'Pike_erhöht erhöht füße liegestütz', pushfast: 'Klatsch-Liegestütz explosiv liegestütz klatschen plyo', pushone: 'Einarm-Liegestütz einarmig liegestütz', pushring: 'Ring-Liegestütz ringe liegestütz',
+  hswall: 'Handstand_an_der_Wand wandhandstand handstand wand halten', hspu: 'Handstand-Liegestütz handstanddrücken hspu frei', wallwalk: 'Wall_Walk wand hochlaufen handstand', crow: 'krähe crow kranich balance hände',
+  lean: 'Planche_Lean planche lean vorlehnen', pltuck: 'Tuck_Planche planche tuck gehockt', pladv: 'Advanced_Planche planche advanced tuck', planche: 'planche straddle gegrätscht waagerecht stütz',
+  lsittuck: 'L-Sit_gehockt lsit tuck gehockt', lsitone: 'L-Sit_einbeinig lsit einbeinig', vsit: 'V-Sit beine hoch stütz', support: 'stütz barren support halten', bardip: 'Stangen-Dips stange dips', dipneg: 'Negativ-Dips dips negativ langsam ablassen', muneg: 'Muscle-up_negativ muscleup negativ langsam',
+  scap: 'Scap_Pull schulterblatt scapula hängen', pullneg: 'Negativ-Klimmzug klimmzug negativ langsam ablassen', pullhi: 'Explosiv-Klimmzug explosiv klimmzug brust', pullarcher: 'Archer-Klimmzug archer klimmzug', pullone: 'Einarm-Klimmzug einarmig klimmzug',
+  t2b: 'Toes_to_Bar zehen stange füße hängen', wiper: 'scheibenwischer windshieldwiper beine seitlich hängen', dragon: 'Dragon_Flag drachenfahne körper gestreckt liegen', skincat: 'Skin_the_Cat skin cat stange drehen',
+  fl: 'Front_Lever front lever waagerecht hängen', fltuck: 'Front_Lever_gehockt frontlever tuck gehockt', fladv: 'Front_Lever_advanced frontlever advanced tuck', flone: 'Front_Lever_einbeinig frontlever einbeinig', bl: 'Back_Lever back lever waagerecht', bltuck: 'Back_Lever_gehockt backlever tuck gehockt',
+  superman: 'superman bauchlage arme beine heben', bandrow: 'Band-Rudern band rudern ziehen', curl: 'Bizeps-Curl curl band', curlham: 'Hammer-Curl hammer curl', wristcurl: 'Handgelenk-Curl handgelenk curl', raise: 'Armheben arme heben vorne',
+  bulgarian: 'Bulgarian_Split_Squat split kettlebell fuß erhöht', cossack: 'kosakenkniebeuge cossack kosak seitlich', shrimp: 'Shrimp_Squat shrimp garnele einbeinig knie hinten', sissy: 'Sissy_Squat sissy kniebeuge zurücklehnen', lungebb: 'Ausfallschritt_Langhantel langhantel',
+  hinge1: 'Einbeiniges_Kreuzheben einbeinig kreuzheben kettlebell', bridge1: 'Einbeiniges_Beckenheben einbeinig beckenheben', slider: 'Slider_Curl slider beinbeuger', knees: 'High_Knees kniehebelauf knie hoch laufen', jack: 'Hampelmann_Variante', crawl: 'bärengang bearcrawl krabbeln vierfüßler',
+  fold: 'Vorbeuge_stehend stehen dehnen', cobra: 'kobra cobra bauchlage strecken', bridge: 'brücke rückenbrücke hohlkreuz', pigeon: 'taube pigeon hüfte dehnen', butterfly: 'schmetterling sitzen dehnen', hund: 'Herabschauender_Hund downwarddog herabschauender yoga', pancake2: 'Pancake grätsche vorbeuge', wgs: 'Weltbeste_Dehnung dehnung', fig4: 'Po-Dehnung dehnen figur', shst: 'Schulterdehnung schulter dehnen', trist: 'Trizepsdehnung trizeps dehnen', wrist: 'handgelenke kreisen',
+  benchclose: 'Bankdrücken_eng eng', pecdeck: 'Butterfly-Maschine maschine brust', ohpseat: 'schulterpresse maschine sitzen', latraiseband: 'Seitheben_Band band', revpec: 'Reverse_Butterfly maschine', pulldownclose: 'Latzug_eng eng', sapd: 'Überzug_Kabel kabel', bentrowkb: 'Kettlebell-Rudern rudern', machrow: 'Rudermaschine rudern maschine', legcurlseat: 'Beinbeuger_sitzend sitzen', abduct: 'abduktor beine auseinander', adduct: 'adduktor beine zusammen', calfsit: 'Wadenheben_sitzend sitzen',
 };
+// Physio-Bewegungen (Recovery)
+Object.assign(WORDS, {
+  physER: 'Außenrotation außenrotation schulter rotation band ellbogen außen', physIR: 'Innenrotation innenrotation schulter rotation band innen', physER90: 'Außenrotation_90° außenrotation 90 schulterhöhe band', wallangel: 'Wand-Engel wandengel wallslide wand arme gleiten', yraise: 'Y-Heben bauchlage arme heben schulterblatt', pendel: 'Pendelübung pendel codman arm hängen kreisen', pushplus: 'Liegestütz-Plus serratus schulterblatt plus',
+  chintuck: 'Kinn_einziehen kinn chintuck doppelkinn nacken', necktilt: 'Nackendehnung nacken seitlich neigen ohr', neckturn: 'Kopf_drehen kopf nacken drehen rotation', bwsrot: 'BWS-Rotation brustwirbelsäule rotation drehen sitzen oberkörper', birddog: 'Bird_Dog birddog vierfüßler arm bein strecken', pelvtilt: 'Beckenkippen becken kippen rückenlage', mckenzie: 'McKenzie bauchlage rücken strecken hochdrücken', kneechest: 'Knie_zur_Brust knie brust rückenlage ziehen',
+  monster: 'Miniband monsterwalk seitgehen band seitlich gehen', hipabd: 'Hüftabduktion abduktion bein seitlich heben stehen', hydrant: 'Fire_Hydrant hydrant vierfüßler knie seitlich', slr: 'Beinheben_gestreckt gestreckt bein heben knie liegen', heelslide: 'Fersengleiten ferse gleiten knie beugen', kneeext: 'Kniestrecken knie strecken sitzen stuhl', stepdown: 'Step-down stufe abstieg absenken', balance: 'Einbeinstand einbeinig balance gleichgewicht stehen', calfecc: 'Wadenabsenken exzentrisch achilles ferse stufe', kneewall: 'Knie-zur-Wand sprunggelenk knie wand dorsalflexion',
+});
 const norm = (t) => (t || '').toLowerCase().replace(/[^a-zäöüß0-9]+/g, ' ').trim();
-/** Liefert die passendsten Bewegungen zu einem Text: [{ k, score }], beste zuerst. */
+// Wortstamm: Umlaute auflösen, Endungen wie -e/-en/-s abschneiden („Klimmzüge“ = „Klimmzug“, „Squats“ = „Squat“).
+const stem = (w) => { w = w.replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss'); while (w.length > 3 && /[ens]$/.test(w)) w = w.slice(0, -1); return w; };
+const KEYS = {};
+/** Liefert die passendsten Bewegungen zu einem Text: [{ k, score }], beste zuerst. score 0 = nur geraten (über den Muskel). */
 export function guess(text, e = {}) {
-  const ws = norm(text).split(' ').filter((w) => w.length > 2), out = [];
+  const raw = norm(text).split(' ').filter(Boolean);
+  // auch zusammengezogene Wörter prüfen: „pull ups“ → „pullups“, „toes to bar“ → „toestobar“
+  const ws = [...new Set([...raw, ...raw.slice(1).map((w, i) => raw[i] + w), ...raw.slice(2).map((w, i) => raw[i] + raw[i + 1] + w)].filter((w) => w.length > 2).map(stem))], out = [];
   for (const [k, kw] of Object.entries(WORDS)) {
-    if (!MOVES[k]) continue; const ks = norm(kw).split(' '); let sc = 0;
-    ks.forEach((key, i) => { if (ws.some((w) => w === key || (key.length > 2 && w.startsWith(key)) || (key.length > 4 && w.includes(key)) || (w.length > 4 && key.startsWith(w.slice(0, -1))))) sc += i === 0 ? 3 : 1; });
+    if (!MOVES[k]) continue; const ks = KEYS[k] || (KEYS[k] = kw.split(' ').map((t) => norm(t).split(' ')).map((ps) => [stem(ps.join('')), ps.filter((w) => w.length > 2).map(stem)]).filter(([w]) => w.length > 2)); let sc = 0;
+    ks.forEach(([key, parts], i) => {
+      const hi = i === 0 ? 4 : 2;
+      if (ws.includes(key) || (parts.length > 1 && parts.every((x) => ws.includes(x)))) sc += hi;
+      else if (ws.some((w) => (key.length > 3 && w.startsWith(key)) || (key.length > 4 && w.includes(key)) || (w.length > 4 && key.startsWith(w)))) sc += hi / 2;
+    });
     if (sc) out.push({ k, score: sc });
   }
   out.sort((a, b) => b.score - a.score);
   const fb = BY_PAT[e.p] || BY_MUS[e.m] || 'stand'; if (!out.find((o) => o.k === fb)) out.push({ k: fb, score: 0 });
   return out.slice(0, 5);
 }
-export const moveName = (k) => { const w = (WORDS[k] || k).split(' ')[0]; return w[0].toUpperCase() + w.slice(1); };
+const cap = (w) => w[0].toUpperCase() + w.slice(1);
+let LABEL = null;
+/** Kurzer Name einer Bewegung für die Auswahl-Knöpfe; gleiche Namen bekommen das zweite Wort dazu. */
+export const moveName = (k) => {
+  if (!LABEL) {
+    LABEL = {}; const W = Object.entries(WORDS).map(([m, kw]) => [m, kw.split(' ')]);
+    for (const [m, w] of W) {
+      const same = W.filter(([o, v]) => o !== m && v[0] === w[0]), first = !same.length || W.find(([, v]) => v[0] === w[0])[0] === m;
+      const x = first ? null : w.slice(1).find((t) => !same.some(([, v]) => v.includes(t))) || w[1];
+      LABEL[m] = cap(w[0].replace(/_/g, ' ')) + (x ? ' ' + x : '');
+    }
+  }
+  return LABEL[k] || cap(k);
+};
 
 function ik(a, b, len, dir) {
   const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.max(0.01, Math.min(Math.hypot(dx, dy), len * 2 - 0.01));
@@ -343,3 +427,4 @@ export function figInit(find) {
   requestAnimationFrame(loop);
 }
 export const _test = { MOVES, BY_ID, BY_PAT, joints, WORDS };
+export const _draw = { body, props };

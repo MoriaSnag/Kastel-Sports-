@@ -1,7 +1,9 @@
 // Ziele, Schwerpunkte, Skill-Pfade und der Plan-Vorschlag. Reine Daten + Logik, kein DOM.
 export const MUS = { brust: 'Brust', lat: 'Latissimus', ruecken: 'Oberer Rücken', schulter: 'Schultern', bizeps: 'Bizeps', trizeps: 'Trizeps', unterarm: 'Unterarme & Griff', bauch: 'Bauch & Rumpf', ruecken_u: 'Unterer Rücken', po: 'Gesäß', quad: 'Oberschenkel', beinb: 'Beinbeuger', waden: 'Waden', ganz: 'Ganzkörper' };
 export const EQ = { none: 'Ohne Gerät', bar: 'Klimmzugstange', dip: 'Barren', ring: 'Ringe', kh: 'Kurzhanteln', kb: 'Kettlebell', lh: 'Langhantel', masch: 'Maschinen', kabel: 'Kabelzug', band: 'Bänder', rad: 'Bauchroller', seil: 'Springseil', ausd: 'Cardiogerät' };
-export const CAT = { c: 'Calisthenics', k: 'Kraft', a: 'Ausdauer', m: 'Beweglichkeit' };
+export const CAT = { c: 'Calisthenics', k: 'Kraft', a: 'Ausdauer', m: 'Beweglichkeit', p: 'Physio' };
+// Körperpartien der Physio-Übungen (Feld z)
+export const ZONE = { schulter: 'Schulter', nacken: 'Nacken', ruecken: 'Rücken', huefte: 'Hüfte', knie: 'Knie', fuss: 'Sprunggelenk & Fuß' };
 export const LVL = ['', 'Einsteiger', 'Fortgeschritten', 'Profi'];
 export const EQ_SETS = [
   { id: 'nix', n: 'Ohne Geräte', d: 'Nur der eigene Körper', eq: [] },
@@ -45,8 +47,15 @@ export const GOALS = [
       { id: 'unten', n: 'Hüfte & Beine', d: 'Für tiefe Hocke und Spagat-Richtung' },
       { id: 'oben', n: 'Schultern & Rücken', d: 'Gegen den Schreibtisch-Rücken' },
     ] },
-  { id: 'recovery', n: 'Recovery', icon: '🌿', d: 'Erholen und neue Kraft tanken: lockere Bewegung, Mobility und Dehnen – ideal zwischen harten Trainingstagen oder nach einer anstrengenden Woche.',
+  { id: 'recovery', n: 'Recovery', icon: '🌿', d: 'Erholen und Beschwerden vorbeugen: Physio-Übungen für Schulter, Nacken, Rücken, Hüfte, Knie und Sprunggelenk – dazu lockere Bewegung und Dehnen.',
     focus: [
+      { id: 'physio', n: 'Physio Ganzkörper', d: 'Alle Körperpartien im Wechsel' },
+      { id: 'schulter', n: 'Schulter', d: 'Rotatorenmanschette und Schulterblatt: Außenrotation, Wand-Engel, Y-Heben' },
+      { id: 'nacken', n: 'Nacken', d: 'Kinn einziehen, Kopf drehen und neigen – gegen den Handy-Nacken' },
+      { id: 'ruecken', n: 'Rücken', d: 'Bird Dog, Beckenkippen, Rotation und Streckung' },
+      { id: 'huefte', n: 'Hüfte', d: 'Hüftabduktoren und Gesäß für stabile Beine' },
+      { id: 'knie', n: 'Knie', d: 'Oberschenkel kräftigen, Knie beweglich halten' },
+      { id: 'fuss', n: 'Sprunggelenk & Fuß', d: 'Gleichgewicht, Waden und Beweglichkeit im Sprunggelenk' },
       { id: 'aktiv', n: 'Aktive Erholung', d: 'Lockeres Ausdauertraining im Wechsel mit Mobility' },
       { id: 'mobil', n: 'Mobility & Dehnen', d: 'Gelenke lockern und Muskeln dehnen, ganz ohne Puls hochzutreiben' },
     ] },
@@ -81,6 +90,7 @@ const CARDIO_MIN = [0, 20, 30, 40];
 /** Standard-Vorgabe für eine einzelne Übung (auch beim Hinzufügen von Hand). */
 export function defItem(ex, lvl = 2, kind = 'acc', goal = 'muskel') {
   const it = { ex: ex.id, t: ex.t, sets: 3, tgt: 10, w: 0, rest: 90 };
+  if (ex.p === 'physio') return Object.assign(it, ex.t ? { sets: 2, tgt: [0, 30, 40, 45][lvl], rest: 15 } : { sets: 3, tgt: [0, 12, 15, 15][lvl], rest: 30 });
   if (ex.t) {
     if (ex.p === 'cardio') Object.assign(it, { sets: 1, tgt: CARDIO_MIN[lvl] * 60, rest: 0 });
     else if (ex.p === 'mob') Object.assign(it, { sets: 2, tgt: 45, rest: 10 });
@@ -146,9 +156,19 @@ export function generate(o, all) {
     const easy = ['gehen', 'radfahren', 'schwimmen', 'ergometer', 'crosstrainer'].map((id) => by[id]).filter((e) => e && ok(e));
     const walk = (d, min) => Object.assign(defItem(easy[d % easy.length], lvl), { tgt: min * 60 });
     const parts = [['unten', 'Hüfte & Beine lockern'], ['oben', 'Schultern & Rücken lockern'], [null, 'Ganzkörper lockern']];
+    // Physio: erst die gewählte Partie, dann die Nachbarn; die Übungen wechseln von Tag zu Tag
+    const NEAR = { schulter: ['schulter', 'nacken'], nacken: ['nacken', 'schulter', 'ruecken'], ruecken: ['ruecken', 'nacken', 'huefte'], huefte: ['huefte', 'ruecken', 'knie'], knie: ['knie', 'huefte', 'fuss'], fuss: ['fuss', 'knie'] };
+    const physio = (zs, n, off) => {
+      const r = [];
+      for (const z of zs) { const p = all.filter((e) => e.p === 'physio' && e.z === z && ok(e)); for (let k = 0; k < p.length && r.length < n; k++) { const e = p[(off + k) % p.length]; if (!r.some((x) => x.ex === e.id)) r.push(defItem(e, lvl)); } }
+      return r;
+    };
+    const ROUND = [[['schulter', 'nacken'], 'Schulter & Nacken'], [['ruecken', 'huefte'], 'Rücken & Hüfte'], [['knie', 'fuss'], 'Knie & Sprunggelenk']];
     for (let d = 0; d < o.days; d++) {
-      const [w, name] = parts[d % 3];
-      if (F.id === 'aktiv' && d % 2 === 0) days.push({ name: 'Lockere Bewegung', items: [walk(d, [0, 20, 25, 30][lvl]), ...mob(null, 4, d * 4)] });
+      const [w, name] = parts[d % 3], [zs, zn] = ROUND[d % 3];
+      if (NEAR[F.id]) days.push({ name: 'Physio ' + G.focus.find((f) => f.id === F.id).n, items: physio(NEAR[F.id], 6, d * 2) });
+      else if (F.id === 'physio') days.push({ name: 'Physio: ' + zn, items: physio(zs, 6, Math.floor(d / 3) * 2) });
+      else if (F.id === 'aktiv' && d % 2 === 0) days.push({ name: 'Lockere Bewegung', items: [walk(d, [0, 20, 25, 30][lvl]), ...physio(zs, 4, d)] });
       else days.push({ name: F.id === 'aktiv' ? 'Mobility & Dehnen' : name, items: mob(F.id === 'aktiv' ? null : w, 7, d * 3) });
     }
   } else if (o.goal === 'ausdauer') {
