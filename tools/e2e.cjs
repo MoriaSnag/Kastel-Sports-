@@ -62,7 +62,12 @@ const out = process.argv[2];
   // Einstellungen wirken sofort auf die Vorschau, die beim Scrollen oben stehen bleibt
   await tap('[data-ed=view][data-v=front]'); await tap('[data-ed=hold][data-v="1"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => { const a = FW.U().neu.anim, r = document.querySelector('#nx_ed .edprev .media').getBoundingClientRect(); return a.view === 'front' && a.stay === 1 && r.bottom > 0 && r.top < innerHeight; }), 'Vorschau nicht sichtbar oder Einstellung fehlt');
-  ok((await p.$$('#nx_prev .media, #nx_ed .media')).length === 1, 'Vorschau doppelt'); await shot('20-baukasten');
+  ok((await p.$$('#nx_prev .media, #nx_ed .media')).length === 1, 'Vorschau doppelt');
+  // Bearbeitungsfigur dreht mit: von vorne die Hand nach außen ziehen ändert den seitlichen Abstand
+  await tap('[data-ed=pose][data-v=a]'); ok(await p.evaluate(() => document.querySelector('[data-ed=v2].on').dataset.v === 'front'), 'Bearbeitungsfigur dreht nicht mit');
+  const l0 = await p.evaluate(() => FW.U().neu.anim.a.ha[2] ?? 0.19); await drag('ha', 30, 0);
+  ok(await p.evaluate((l) => FW.U().neu.anim.a.ha[2] > l + 0.1, l0), 'Hand von vorne nicht nach außen gezogen');
+  await tap('[data-ed=v2][data-v=top]'); await drag('ha', 0, -15); ok(await p.evaluate(() => (FW.U().neu.anim.a.ha[2] || 0) > 0.2), 'Seitenabstand in Draufsicht verloren'); await shot('20-baukasten');
   await tap('[data-a=saveex]'); ok(await p.evaluate(() => { const e = FW.S().custom[1]; return e && e.anim && e.anim.p.some((x) => x[0] === 'band'); }), 'eigene Animation nicht gespeichert');
   ok(await p.evaluate(() => !JSON.stringify(FW.S()).includes('"_p"')), 'Arbeitsdaten im Speicher');
   await p.fill('[data-c=q]', 'Außenrotation'); await tap(`.ex[data-id="${await p.evaluate(() => FW.S().custom[1].id)}"]`); // eigene Übung, nicht die eingebaute Physio-Übung await tap('[data-a=edanim]'); await drag('f', -20, 0); await tap('[data-a=edsave]');
