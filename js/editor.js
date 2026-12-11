@@ -95,7 +95,7 @@ export function mountEditor(host, start, onChange, preview = '') {
   };
   const stage = () => {
     const P = m[pose], O = m[pose === 'a' ? 'b' : 'a'], base = { kb: m.kb, eb: m.eb, p: [] }, J = J0(m, P);
-    const hd = keys().map((k) => { const q = proj(k, P, J); return `<g class="hn k-${k} ${k === sel ? 'on' : ''} ${LIMB[k] ? 'jt' : ''} ${k.endsWith('2') && !P[k] ? 'mir' : ''}" data-k="${k}" transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)})"><circle class="hit" r="${LIMB[k] ? 6 : 8}"/><circle class="dot" r="${k === 'h' || k === 's' ? 3.4 : LIMB[k] ? 2.4 : 3}"/></g>`; }).join('');
+    const hd = keys().map((k) => { const q = proj(k, P, J); return `<g class="hn k-${k} ${k === sel ? 'on' : ''} ${LIMB[k] ? 'jt' : ''} ${k.endsWith('2') && !P[k] ? 'mir' : ''}" data-k="${k}" transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)})"><circle class="hit" r="${LIMB[k] ? 6 : 8}"/><circle class="dot" r="${k === 'h' || k === 's' ? 3.4 : LIMB[k] ? 2.8 : 3}"/></g>`; }).join('');
     const S = keys().includes(sel) ? proj(sel, P, J) : null, lab = S ? `<text class="lab" x="${Math.min(100, Math.max(-8, S[0] + 6))}" y="${Math.max(-15, S[1] - 7)}">${NAME[sel]}</text>` : '';
     if (vw !== 'side') {
       const fl = vw !== 'top' && m.p.some((x) => x[0] === 'floor') ? `<path class="fl" d="M${VB[0]} 93.5H${VB[0] + VB[2]}"/>` : '';

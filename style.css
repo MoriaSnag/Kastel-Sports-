@@ -206,6 +206,6 @@ textarea { min-height: 84px; margin: 6px 0; font-size: 13px; }
 .edprev { position: sticky; top: -16px; z-index: 3; background: var(--bg); padding: 16px 0 6px; margin-top: -10px; }
 .edprev .media.anim { width: min(100%, 34vh); margin: 0 auto; }
 .edstage .lab.dim { fill: var(--mu); stroke: none; font-weight: 600; font-size: 4.5px; }
-.edstage .hn.jt .dot { fill: #fff; stroke: var(--ac); stroke-width: 1.4; }
-.edstage .hn.jt.on .dot { fill: var(--ac); stroke: #fff; }
+.edstage .hn.jt .dot { fill: #0a0a0a; stroke: var(--ac); stroke-width: 1.5; }
+.edstage .hn.jt.on .dot { fill: #fff; stroke: var(--ac); }
 .edstage .hn.mir .dot { opacity: .55; }
