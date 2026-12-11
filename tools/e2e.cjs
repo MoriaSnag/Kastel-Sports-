@@ -23,7 +23,8 @@ const out = process.argv[2];
   const n = await p.evaluate(() => FW.S().plans[0].days[0].items.length); ok(n === 7, 'Übung nicht hinzugefügt: ' + n);
   await tap('[data-a=tab][data-p=home]'); await tap('[data-a=start]');
   // Übersicht im Kreis: Übung öffnen, Sätze ändern, überspringen, umsortieren
-  await tap('[data-a=wov]'); ok((await p.$$('.ring .rn')).length === 7, 'Kreis unvollständig'); await shot('10a-uebersicht');
+  ok(await p.$('.ring'), 'Start: nicht zuerst die Übersicht'); ok((await txt('.rc u')).startsWith('Start mit 1'), 'Start-Knopf fehlt');
+  ok((await p.$$('.ring .rn')).length === 7, 'Kreis unvollständig'); ok((await p.$$('.ring .rn canvas[data-full]')).length === 7, 'Kreis: Figuren nicht ganz'); await shot('10a-uebersicht');
   await tap('.olist [data-a=wedit][data-i="2"]'); await tap('[data-a=wmod][data-k=sets][data-d="1"]'); await tap('[data-a=wmod][data-k=tgt][data-d="1"]'); await shot('10b-uebung-gross');
   const o0 = await p.evaluate(() => { const it = FW.S().cur.items[2]; return [it.sets.length, it.ex]; });
   await tap('[data-a=wsk]'); ok(await p.evaluate(() => FW.S().cur.items[2].skip === 1), 'nicht übersprungen'); await tap('[data-a=wsk]');
@@ -35,28 +36,42 @@ const out = process.argv[2];
   ok(await p.$('.ring'), 'nach dem Satz nicht in der Übersicht'); ok((await txt('.olist li:nth-child(1) small')).includes('1 von'), 'Satz-Hinweis fehlt'); await shot('10c-supersatz');
   // Übung im Kreis antippen: direkt im Training beim nächsten offenen Satz
   await tap('.rn[data-i="1"]'); ok(await p.$('[data-a=setdone], [data-a=hstart]'), 'Kreis: nicht direkt ins Training'); ok(await p.evaluate(() => FW.S().cur.i === 1), 'Kreis: falsche Übung');
+  // Pause läuft noch: kein neuer Satz, erst nach Ablauf geht es weiter (ohne Überspringen-Knopf)
+  ok(await p.evaluate(() => FW.S().cur.rest > Date.now()), 'Pause läuft nicht'); ok(await p.$('[data-a=setdone][disabled], [data-a=hstart][disabled]'), 'Satz trotz Pause möglich');
+  ok(!(await p.$('[data-a=rskip]')), 'Pause lässt sich noch überspringen'); await shot('10d-pause-gesperrt');
+  await p.evaluate(() => { FW.S().cur.rest = Date.now() + 200; }); await p.waitForTimeout(900);
+  ok(await p.$('[data-a=setdone]:not([disabled]), [data-a=hstart]:not([disabled])'), 'nach der Pause nicht frei');
   await tap('[data-a=wov]'); await tap('.olist [data-a=wo][data-i="0"]'); ok((await txt('.setline b')).startsWith('Satz 2 von'), 'nicht beim aktuellen Satz: ' + await txt('.setline b'));
   ok(await p.evaluate(() => document.querySelector('#main').classList.contains('still') === false), 'Seitenwechsel als Neuaufbau markiert');
   await tap('[data-a=stp][data-k=v][data-d="1"]'); ok(await p.evaluate(() => { const m = document.querySelector('#main'), c = m.querySelector('.wcard'), cv = m.querySelector('.wcard canvas.b3'); return m.classList.contains('still') && getComputedStyle(c).animationName === 'none' && (!cv || cv.classList.contains('ok')); }), 'Neuaufbau blinkt (Animation oder leere Figur)');
   await tap('[data-a=stp][data-k=v][data-d="-1"]'); await tap('[data-a=wov]');
   await tap('.olist [data-a=wo][data-i="1"]'); if (await p.$('[data-a=setdone]')) await tap('[data-a=setdone]'); else await tap('[data-a=hskip]');
-  ok(await p.$('.ring'), 'Supersatz: nicht zurück'); ok(await p.evaluate(() => FW.S().cur.items.slice(0, 2).every((x) => x.sets.filter((s) => s.done).length === 1)), 'Supersatz: Sätze falsch');
+  // Übung 2 ist jetzt einseitig (Box Pistol Squats): nach links bleibt man für rechts im Training
+  if (await p.$('.setline em.side')) { ok((await txt('.setline b')).includes('Rechts'), 'Supersatz: rechte Seite fehlt'); ok(!(await p.$('.ring')), 'nach links schon in der Übersicht'); await tap('[data-a=setdone]'); }
+  ok(await p.$('.ring'), 'Supersatz: nicht zurück'); ok(await p.evaluate(() => FW.S().cur.items.slice(0, 2).every((x) => x.sets.filter((s) => s.done && s.sd !== 'l').length === 1)), 'Supersatz: Sätze falsch');
   await tap('[data-a=wovm][data-k=ex]'); await tap('.rc');
   // Training: alles durchklicken
-  let sets = 0, shots = 0;
+  let sets = 0, shots = 0, sides = 0;
   for (let i = 0; i < 80; i++) {
     if (await p.$('[data-a=wsave]')) break;
-    if (await p.$('[data-a=rskip]:visible')) { if (shots === 1) { await shot('11-pause'); shots++; } await tap('[data-a=rskip]'); continue; }
-    if (await p.$('[data-a=setdone]')) { if (!shots) { await shot('10-training'); shots++; } if (sets === 1) await tap('[data-a=stp][data-k=v][data-d="1"]'); await tap('[data-a=setdone]'); sets++; continue; }
+    if (await p.evaluate(() => FW.S().cur && FW.S().cur.rest > Date.now())) { if (shots === 1) { await shot('11-pause'); shots++; } await p.evaluate(() => { FW.S().cur.rest = Date.now() + 50; }); await p.waitForTimeout(600); continue; }
+    if (await p.$('[data-a=setdone]')) {
+      if (!shots) { await shot('10-training'); shots++; } if (sets === 1) await tap('[data-a=stp][data-k=v][data-d="1"]');
+      const left = (await txt('.setline b')).includes('Links'); if (left && !sides) await shot('10e-einseitig-links');
+      await tap('[data-a=setdone]'); sets++;
+      if (left) { sides++; ok((await txt('.setline b')).includes('Rechts'), 'nach links nicht rechts: ' + await txt('.setline b')); ok(await p.evaluate(() => !FW.S().cur.rest), 'Pause zwischen den Seiten'); }
+      continue;
+    }
     if (await p.$('[data-a=hstart]')) { if (shots < 4) { await tap('[data-a=hstart]'); await p.waitForTimeout(1300); await shot('12-timer'); shots = 4; await tap('[data-a=hstop]'); } else await tap('[data-a=hskip]'); sets++; continue; }
     if (await p.$('[data-a=wnext]')) { await tap('[data-a=wnext]'); continue; }
     if (await p.$('.rc')) { await tap('.rc'); continue; }
     throw new Error('Training hängt');
   }
-  ok(sets > 15, 'zu wenige Sätze: ' + sets);
+  ok(sets > 15, 'zu wenige Sätze: ' + sets); ok(sides >= 3, 'einseitige Übung ohne Seiten: ' + sides);
   await p.evaluate(() => { FW.S().cur.start -= 52 * 60000; }); await tap('[data-a=rpe][data-v="7"]'); await shot('13-fertig');
   await tap('[data-a=wsave]'); await shot('14-einheit');
   const s = await p.evaluate(() => FW.S().log[0]); ok(s && s.kcal > 150 && s.rpe === 7 && s.items.length === 7, 'Einheit falsch: ' + JSON.stringify(s && [s.kcal, s.rpe]));
+  ok(s.items.some((it) => it.sets.filter((x) => x.sd === 'l' && x.done).length >= 3 && it.sets.filter((x) => x.sd === 'r' && x.done).length >= 3), 'Seiten nicht gespeichert');
   ok(await p.evaluate(() => FW.S().plans[0].next === 1 && !FW.S().cur), 'nächster Tag nicht gesetzt');
   // zweite Einheit (älter) für die Kurven, dann Auswertung
   await p.evaluate(() => { const S = FW.S(), a = JSON.parse(JSON.stringify(S.log[0])); for (let k = 1; k <= 5; k++) { const c = JSON.parse(JSON.stringify(a)); c.id = 'o' + k; c.date -= k * 4 * 864e5; c.kcal -= k * 12; c.dur -= k * 120; c.items.forEach((it) => it.sets.forEach((x) => x.v = Math.max(1, x.v - k))); S.log.unshift(c); } FW.go('stats'); });

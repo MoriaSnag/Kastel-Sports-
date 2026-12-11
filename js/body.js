@@ -263,13 +263,15 @@ function paint(mus) {
     col.needsUpdate = true;
   });
 }
-function shoot(e, t, w, h, turn) {
+function shoot(e, t, w, h, turn, zoom = w === TH ? 0.74 : 1) {
   const m = moveOf(e); setMove(m); paint(e.m);
   const hands = pose(m, t); m._p.dyn.forEach((f) => f(hands, t));
   const f = m._fit, a = ((m.cam ?? (m.view === 'front' ? 62 : m.view === 'back' ? -40 : 30)) + turn) * Math.PI / 180, el = 0.16, nx = Math.sign(B.rest['upperarm_' + B.near].p.x);
-  const asp = w / h, fov = B.cam.fov * Math.PI / 360, dist = f.r / Math.sin(fov) / Math.min(1, asp * 0.9) * (w === TH ? 0.74 : 1);
+  const asp = w / h, fov = B.cam.fov * Math.PI / 360, dist = f.r / Math.sin(fov) / Math.min(1, asp * 0.9) * zoom;
   B.cam.aspect = asp; B.cam.updateProjectionMatrix();
-  B.cam.position.set(f.c.x + nx * Math.cos(el) * Math.cos(a) * dist, f.c.y + Math.sin(el) * dist, f.c.z + B.fz * Math.cos(el) * Math.sin(a) * dist); B.cam.lookAt(f.c);
+  // Ganze Figur (zoom > 1): Blickpunkt etwas tiefer, damit sie im runden Rahmen über der Satz-Anzeige steht.
+  const cy = f.c.y - (zoom > 1 ? f.r * 0.08 : 0);
+  B.cam.position.set(f.c.x + nx * Math.cos(el) * Math.cos(a) * dist, cy + Math.sin(el) * dist, f.c.z + B.fz * Math.cos(el) * Math.sin(a) * dist); B.cam.lookAt(f.c.x, cy, f.c.z);
   B.sun.position.set(f.c.x + nx * 2.2, f.c.y + 4.5, f.c.z + B.fz * 2.6); B.sun.target.position.copy(f.c);
   B.rim.position.set(f.c.x - nx * 3, f.c.y + 2, f.c.z - B.fz * 3); B.rim.target.position.copy(f.c);
   B.disc.scale.setScalar(Math.max(0.9, f.r * 1.05)); B.disc.position.set(f.c.x, -0.002, f.c.z);
@@ -299,8 +301,10 @@ function paintAll(ts) {
     const r = cv.getBoundingClientRect(); if (r.bottom < -300 || r.top > vh + 300 || !r.width) continue;
     const id = cv.dataset.ex, e = find(id); if (!e) { cv.classList.add('ok'); continue; }
     if (cv.width !== TH) { cv.width = TH; cv.height = TH; }
-    let c = cache.get(id);
-    if (!c) { if (n++ >= 3) break; const m = moveOf(e); shoot(e, m.th ?? (m.hold ? 0.5 : 0.7), TH, TH, 0); c = document.createElement('canvas'); c.width = c.height = TH; c.getContext('2d').drawImage(B.renderer.domElement, 0, 0, TH, TH, 0, 0, TH, TH); cache.set(id, c); }
+    // data-full: ganze Figur samt Gerät mit Rand (für runde Rahmen), sonst knapp eingepasst.
+    const full = 'full' in cv.dataset, key = full ? id + '#full' : id;
+    let c = cache.get(key);
+    if (!c) { if (n++ >= 3) break; const m = moveOf(e); shoot(e, m.th ?? (m.hold ? 0.5 : 0.7), TH, TH, 0, full ? 1.16 : 0.74); c = document.createElement('canvas'); c.width = c.height = TH; c.getContext('2d').drawImage(B.renderer.domElement, 0, 0, TH, TH, 0, 0, TH, TH); cache.set(key, c); }
     cv.getContext('2d').drawImage(c, 0, 0); done(cv);
   }
 }
@@ -319,7 +323,7 @@ export function initBody(finder, sex) {
 }
 export async function setSex(sex) { if (B && B.sex === sex) return; const old = B; B = null; cache.clear(); if (old) { old.renderer.dispose(); old.renderer.forceContextLoss(); } for (const k of Object.values(_test.MOVES)) { delete k._p; delete k._fit; delete k._m; } ownReset(); document.querySelectorAll('canvas.b3.ok:not([data-live])').forEach((c) => c.classList.remove('ok')); await load(sex); }
 /** Standbild einer Übung neu zeichnen lassen (nach dem Bearbeiten ihrer Animation). */
-export function forget(id) { cache.delete(id); document.querySelectorAll(`canvas.b3[data-ex="${id}"]:not([data-live])`).forEach((c) => c.classList.remove('ok')); }
+export function forget(id) { cache.delete(id); cache.delete(id + '#full'); document.querySelectorAll(`canvas.b3[data-ex="${id}"]:not([data-live])`).forEach((c) => c.classList.remove('ok')); }
 /** Körpermaße der geladenen Figur in Bild-Einheiten (für den Baukasten), sonst null. */
 export function dims() { if (!B) return null; const u = B.U; return { U: u, torso: B.len.torso / u, a1: B.len.a1 / u, a2: B.len.a2 / u, l1: B.len.l1 / u, l2: B.len.l2 / u, sho: Math.abs(B.rest.upperarm_l.p.x), hip: Math.abs(B.rest.thigh_l.p.x), foot: B.rest.foot_l.p.y / u }; }
 /** Haltung einer Bibliotheks-Bewegung so, wie die 3D-Figur sie zeigt (2D, echte Maße) – Vorlage für den Baukasten. */
