@@ -114,3 +114,11 @@ test('Varianten: jede Gruppe zeigt auf echte Übungen, neue Varianten sind errei
   assert.ok(variantsOf('pistol').includes('shrimp'), 'Skill-Pfad zählt als Gruppe');
   assert.deepEqual(variantsOf('gibtsnicht'), []);
 });
+test('Mobility → Animal Walks & Sprünge mischt Gänge und Sprünge', () => {
+  const p = generate({ goal: 'beweglich', focus: 'animal', lvl: 1, eq: [], days: 3 }, EXERCISES);
+  for (const d of p.days) {
+    assert.ok(d.items.filter((i) => by[i.ex].p === 'animal' || i.ex === 'bear_crawl' || i.ex === 'inchworm').length >= 3, d.name);
+    assert.ok(d.items.some((i) => by[i.ex].p === 'plyo'), d.name + ' ohne Sprung');
+  }
+  assert.ok(p.days.some((d) => d.items.some((i) => i.ex === 'froschsprung')));
+});

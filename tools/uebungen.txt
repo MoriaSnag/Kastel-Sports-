@@ -257,6 +257,18 @@ hueft_tor|Hüftöffner im Stehen|-|mob|po|none|r|1|m|Knie vorn hochziehen, nach 
 wade_stufe|Waden-Dehnung an der Stufe|-|mob|waden|none|t|1|m|Fußballen auf der Stufenkante, Ferse langsam nach unten sinken lassen und halten.
 schienbein|Schienbein-Dehnung kniend|-|mob|waden|none|t|1|m|Auf den Fersen sitzen, Fußrücken liegen flach. Hände hinter dir, Knie leicht anheben.
 hocke_strecken|Hocke zum Stand (Squat-to-Stand)|-|mob|beinb|none|r|1|m|Mit gestreckten Beinen die Zehen greifen, dann in die tiefe Hocke sinken, Brust aufrichten und zurück.
+# Animal Walks & Sprünge (Mobility-Ziel „Animal Walks & Sprünge“)
+baer_halten|Beast Hold (Bär halten)|-|animal|ganz|none|t|1|m|Vierfüßlerstand, Knie zwei Fingerbreit über dem Boden schweben lassen. Rücken flach, ruhig atmen.
+krebsgang|Krebsgang (Crab Walk)|-|animal|trizeps|none|t|1|m|Rückenlage, Hände hinter dir, Hüfte hoch. Mit Händen und Füßen gegengleich vorwärts oder rückwärts laufen.
+entengang|Entengang (Duck Walk)|-|animal|quad|none|t|1|m|In der tiefen Hocke bleiben, Oberkörper aufrecht und in kleinen Schritten vorwärts gehen.
+gorilla|Gorilla-Gang|-|animal|po|none|t|2|m|Breite tiefe Hocke, Hände vor dir auf den Boden setzen und die Füße zu den Händen nachhüpfen.
+echsengang|Echsengang (Lizard Crawl)|-|animal|brust|none|t|2|m|Tiefe Liegestütz, Hüfte nah am Boden. Knie seitlich zum Ellbogen ziehen und gegengleich mit der Hand vorgreifen.
+robbengang|Robbengang (Seal Walk)|-|animal|schulter|none|t|2|m|Hohe Liegestütz, nur die Hände laufen nach vorn, Beine schleifen gestreckt mit. Rumpf fest.
+froschsprung|Froschsprünge (Frog Jumps)|-|plyo|quad|none|r|1|m|Tiefe breite Hocke, Hände zwischen den Füßen am Boden. Explosiv nach vorn springen und weich wieder in der Hocke landen.
+hocksprung|Hocksprünge (Tuck Jumps)|-|plyo|quad|none|r|2|m|Aus dem Stand hoch springen und die Knie zur Brust ziehen. Weich auf den Fußballen landen.
+weitsprung|Standweitsprung|-|plyo|quad|none|r|1|m|Arme schwungvoll nach hinten, dann mit beiden Beinen so weit wie möglich nach vorn springen. Landung in der halben Hocke.
+seitsprung|Seitsprünge über eine Linie|-|plyo|waden|none|t|1|m|Füße geschlossen, schnell und flach seitlich über eine Linie hin und her springen.
+einbeinsprung|Einbeinige Sprünge|-|plyo|waden|none|r|2|m|Auf einem Bein federnd nach vorn hüpfen, Knie bleibt stabil über dem Fuß. Seiten wechseln.
 # Physio / Reha – 11. Feld = Körperpartie (schulter, nacken, ruecken, huefte, knie, fuss)
 aussenrot_band|Schulter-Außenrotation mit Band|-|physio|schulter|band|r|1|p|Ellbogen bleibt am Körper (Handtuch einklemmen), Unterarm langsam nach außen drehen und kontrolliert zurück.|schulter
 innenrot_band|Schulter-Innenrotation mit Band|-|physio|schulter|band|r|1|p|Band seitlich befestigen, Ellbogen am Körper, Unterarm zum Bauch drehen.|schulter

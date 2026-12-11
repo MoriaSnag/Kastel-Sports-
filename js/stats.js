@@ -1,6 +1,6 @@
 // Auswertung: Kalorien (Schätzung über MET und Grundumsatz), Belastung, Bestwerte, Trends. Kein DOM.
 const MET = { laufen: 9, gehen: 4.3, radfahren: 7, schwimmen: 7, ergometer: 7, ruder_ergo: 7, crosstrainer: 5.5, stepper: 8.5, seilspringen: 11 };
-const MET_P = { cardio: 7, hiit: 9, plyo: 8, mob: 2.5 };
+const MET_P = { cardio: 7, hiit: 9, plyo: 8, animal: 6, mob: 2.5 };
 export const metOf = (e) => !e ? 4.5 : MET[e.id] || MET_P[e.p] || (e.c === 'c' ? 5 : 4.5);
 
 /** Aktivitätslevel 1–5: Faktor für den Tagesbedarf (PAL) und kurze Beschreibung. */
