@@ -81,8 +81,11 @@ const out = process.argv[2];
   await tap('.step span[data-id=front_lever]'); await shot('18-figur'); await tap('[data-a=close]');
   // eigene Übung
   await tap('[data-a=go][data-p=lib]'); await tap('[data-a=newex]'); ok(!(await p.$('#nx_prev .media')), 'Animation ohne Knopfdruck'); await p.fill('#nx_n', 'Negative Klimmzüge'); await tap('[data-a=nxmake]'); await p.waitForTimeout(400); await shot('19-eigene-uebung');
-  ok(await p.evaluate(() => FW.U().neu.mv === 'pullneg'), 'Animation nicht erstellt'); await tap('[data-a=saveex]');
+  ok(await p.evaluate(() => FW.U().neu.mv === 'pullneg'), 'Animation nicht erstellt');
+  await tap('[data-a=saveex]'); ok(await p.evaluate(() => FW.S().custom.length === 0), 'eigene Übung ohne Muskel gespeichert');
+  await tap('[data-a=nxmus][data-k=lat]'); await tap('[data-a=nxmus][data-k=bizeps]'); await tap('[data-a=nxmus][data-k=bizeps]'); await tap('[data-a=saveex]');
   ok(await p.evaluate(() => FW.S().custom.length === 1), 'eigene Übung fehlt');
+  ok(await p.evaluate(() => { const e = FW.S().custom[0]; return e.m === 'lat' && e.m1.join() === 'lat' && e.m2.join() === 'bizeps'; }), 'Muskeln der eigenen Übung falsch');
   // Baukasten: Figur selbst einstellen (Schulter-Außenrotation), Punkt ziehen, speichern, später bearbeiten
   await tap('[data-a=newex]'); await p.fill('#nx_n', 'Schulter-Außenrotation'); await tap('[data-a=nxedit]'); await p.waitForTimeout(300);
   const drag = async (k, dx, dy) => { await p.locator(`.edstage [data-k=${k}] .dot`).scrollIntoViewIfNeeded(); const b = await p.locator(`.edstage [data-k=${k}] .dot`).boundingBox(); const x = b.x + b.width / 2, y = b.y + b.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx / 2, y + dy / 2); await p.mouse.move(x + dx, y + dy); await p.mouse.up(); };
@@ -117,7 +120,7 @@ const out = process.argv[2];
   }
   await tap('[data-ed=v2][data-v=front]'); await drag('k', 20, 0); ok(await p.evaluate(() => FW.U().neu.anim.a.k[2] > 0.15), 'Knie nicht nach außen');
   await tap('[data-ed=v2][data-v=top]'); await drag('ha', 0, -15); ok(await p.evaluate(() => (FW.U().neu.anim.a.ha[2] || 0) > 0.2), 'Seitenabstand in Draufsicht verloren'); await shot('20-baukasten');
-  await tap('[data-a=saveex]'); ok(await p.evaluate(() => { const e = FW.S().custom[1]; return e && e.anim && e.anim.p.some((x) => x[0] === 'band'); }), 'eigene Animation nicht gespeichert');
+  await tap('[data-a=nxmus][data-k=bauch]'); await tap('[data-a=saveex]'); ok(await p.evaluate(() => { const e = FW.S().custom[1]; return e && e.anim && e.anim.p.some((x) => x[0] === 'band'); }), 'eigene Animation nicht gespeichert');
   ok(await p.evaluate(() => !JSON.stringify(FW.S()).includes('"_p"')), 'Arbeitsdaten im Speicher');
   await p.fill('[data-c=q]', 'Außenrotation'); await tap(`.ex[data-id="${await p.evaluate(() => FW.S().custom[1].id)}"]`); // eigene Übung, nicht die eingebaute Physio-Übung await tap('[data-a=edanim]'); await drag('f', -20, 0); await tap('[data-a=edsave]');
   ok(await p.evaluate(() => !!FW.S().custom[1].anim), 'Bearbeiten klappt nicht'); await tap('[data-a=close]');
