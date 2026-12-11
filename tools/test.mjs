@@ -53,6 +53,12 @@ test('Jede Übung hat eine eigene 3D-Bewegung, Beschreibungen finden die passend
   for (const k of Object.keys(A._test.WORDS)) assert.ok(M[k], 'Schlüsselwort ohne Bewegung: ' + k);
   assert.equal(A.guess('Sandsack vom Boden heben wie beim Kreuzheben')[0].k, 'deadlift');
   assert.equal(A.guess('Liegestütze mit engen Händen')[0].k, 'pushclose');
+  // Mehrzahl, Umlaute, englische Namen und Calisthenics-Skills werden erkannt
+  for (const [t, k] of [['Klimmzüge', 'pullup'], ['Pull ups', 'pullup'], ['Kniebeugen', 'squat'], ['Squats', 'squat'], ['Front Lever', 'fl'], ['Skin the Cat', 'skincat'], ['Toes to bar', 't2b'],
+    ['Negative Klimmzüge', 'pullneg'], ['Archer Liegestütz', 'archer'], ['Hängendes Beinheben', 'hlegraise'], ['Australian Pull-ups', 'row'], ['Handstand', 'hs'], ['Pistol Squat', 'pistol'], ['Ausfallschritte', 'lunge']])
+    assert.equal(A.guess(t)[0].k, k, t);
+  assert.equal(A.guess('Blablub', { m: 'brust' })[0].score, 0);
+  const names = Object.keys(A._test.WORDS).map(A.moveName); assert.ok(names.every((n) => n.length > 1));
   assert.equal(A.moveOf({ mv: 'squat' }), M.squat);
 });
 
