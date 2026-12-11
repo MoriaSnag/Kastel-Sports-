@@ -238,6 +238,25 @@ hund|Herabschauender Hund|-|mob|schulter|none|t|1|m|Hüfte hoch, Rücken lang, F
 kobra|Kobra|-|mob|bauch|none|t|1|m|Bauchlage, Oberkörper aufdrücken, Schultern weg von den Ohren.
 bruecke|Brücke|-|mob|schulter|none|t|2|m|Hände neben den Kopf, Hüfte und Brust nach oben drücken.
 inchworm|Inchworm|Inchworm|mob|ganz|none|r|1|m|Aus dem Stand mit den Händen in die Liegestütz laufen und zurück.
+# Mobility Beine & Hüfte
+hueft_9090|90/90-Hüftdehnung|-|mob|po|none|t|1|m|Im Sitzen beide Knie 90° gebeugt, vorderes Bein vor dir, hinteres seitlich. Aufrecht über das vordere Schienbein lehnen.
+hueft_9090_wechsel|90/90-Wechsel|-|mob|po|none|r|2|m|Hände hinter dir abstützen, Füße bleiben am Boden. Beide Knie langsam von einer Seite zur anderen kippen.
+frosch|Froschhaltung (Adduktoren)|-|mob|quad|none|t|2|m|Vierfüßlerstand auf den Unterarmen, Knie weit auseinander. Po langsam Richtung Fersen schieben.
+seit_adduktor|Seitliche Adduktoren-Dehnung|-|mob|quad|none|t|1|m|Breiter Stand, ein Bein beugen, das andere bleibt gestreckt. Gewicht seitlich verlagern, Fußsohlen bleiben am Boden.
+beinb_stehend|Beinbeuger-Dehnung im Stehen|-|mob|beinb|none|t|1|m|Ferse auf eine Stufe oder Bank, Bein gestreckt. Mit geradem Rücken aus der Hüfte nach vorn lehnen.
+beinb_liegend|Beinbeuger-Dehnung in Rückenlage|-|mob|beinb|none|t|1|m|Auf dem Rücken liegend ein Bein gestreckt nach oben, mit den Händen hinter dem Oberschenkel sanft heranziehen.
+sprunggelenk_kniend|Sprunggelenk-Mobilisation kniend|-|mob|waden|none|r|1|m|Im Halbkniestand das vordere Knie über die Zehen nach vorn schieben, Ferse bleibt am Boden.
+couch_stretch|Couch-Stretch|-|mob|quad|none|t|2|m|Hinteres Knie an der Wand oder Couch, Fuß hochgestellt. Oberkörper aufrichten, Po anspannen.
+hueft_kreisen|Hüftkreisen|-|mob|po|none|r|1|m|Hände an die Hüfte, Füße hüftbreit. Große, ruhige Kreise mit dem Becken.
+bein_schwingen|Beinschwingen vor und zurück|-|mob|beinb|none|r|1|m|An der Wand festhalten, das Bein locker vor und zurück schwingen, Oberkörper bleibt ruhig.
+bein_schwingen_seit|Beinschwingen seitlich|-|mob|po|none|r|1|m|Mit beiden Händen an der Wand abstützen, das Bein vor dem Körper locker nach links und rechts schwingen.
+eidechse|Eidechse (Lizard)|-|mob|quad|none|t|2|m|Tiefer Ausfallschritt, beide Hände innen neben dem vorderen Fuß. Hüfte sinkt Richtung Boden.
+knie_pendeln|Knie-Pendel in Rückenlage|-|mob|ruecken_u|none|r|1|m|Auf dem Rücken, Füße breit aufgestellt. Beide Knie langsam zur einen und zur anderen Seite sinken lassen.
+happy_baby|Happy Baby|-|mob|po|none|t|1|m|Auf dem Rücken die Knie neben den Oberkörper ziehen, Füße mit den Händen halten, unterer Rücken bleibt am Boden.
+hueft_tor|Hüftöffner im Stehen|-|mob|po|none|r|1|m|Knie vorn hochziehen, nach außen öffnen und absetzen. Aufrecht bleiben, langsam im Wechsel.
+wade_stufe|Waden-Dehnung an der Stufe|-|mob|waden|none|t|1|m|Fußballen auf der Stufenkante, Ferse langsam nach unten sinken lassen und halten.
+schienbein|Schienbein-Dehnung kniend|-|mob|waden|none|t|1|m|Auf den Fersen sitzen, Fußrücken liegen flach. Hände hinter dir, Knie leicht anheben.
+hocke_strecken|Hocke zum Stand (Squat-to-Stand)|-|mob|beinb|none|r|1|m|Mit gestreckten Beinen die Zehen greifen, dann in die tiefe Hocke sinken, Brust aufrichten und zurück.
 # Physio / Reha – 11. Feld = Körperpartie (schulter, nacken, ruecken, huefte, knie, fuss)
 aussenrot_band|Schulter-Außenrotation mit Band|-|physio|schulter|band|r|1|p|Ellbogen bleibt am Körper (Handtuch einklemmen), Unterarm langsam nach außen drehen und kontrolliert zurück.|schulter
 innenrot_band|Schulter-Innenrotation mit Band|-|physio|schulter|band|r|1|p|Band seitlich befestigen, Ellbogen am Körper, Unterarm zum Bauch drehen.|schulter

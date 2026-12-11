@@ -96,6 +96,13 @@ export const VARIANTS = [
   ['wadenheben', 'wadenheben_1', 'kh_wadenheben', 'wadenheben_masch', 'wadenheben_sitz'],
   ['plank', 'plank_hoch', 'plank_bein', 'seitstuetz', 'hollow'],
   ['crunch', 'situp', 'bicycle', 'russian_twist', 'russian_twist_kh', 'kabel_crunch', 'v_ups'],
+  // Mobility: ähnliche Dehnungen für dieselbe Stelle
+  ['hueftbeuger', 'couch_stretch', 'eidechse', 'weltbeste'],
+  ['po_dehnen', 'taube', 'hueft_9090', 'hueft_9090_wechsel', 'happy_baby'],
+  ['schmetterling', 'frosch', 'seit_adduktor', 'pancake'],
+  ['beinb_dehnen', 'beinb_stehend', 'beinb_liegend', 'hocke_strecken', 'bein_schwingen'],
+  ['waden_dehnen', 'wade_stufe', 'sprunggelenk_kniend', 'schienbein'],
+  ['hueft_kreisen', 'hueft_tor', 'bein_schwingen_seit', 'knie_pendeln'],
   ['reverse_crunch', 'beinheben_liegend', 'knieheben_haeng', 'beinheben_haeng', 'toes_to_bar', 'scheibenwischer'],
 ];
 /** Alle Varianten einer Übung (ohne sie selbst), in der Reihenfolge leicht → schwer der ersten passenden Gruppe. */
@@ -175,7 +182,7 @@ export function generate(o, all) {
   if (o.goal === 'beweglich') {
     const want = { unten: ['quad', 'beinb', 'po', 'waden', 'ruecken_u', 'ganz'], oben: ['schulter', 'brust', 'trizeps', 'unterarm', 'ruecken_u', 'bauch', 'ganz'] }[F.id];
     const pool = all.filter((e) => e.p === 'mob' && ok(e) && (!want || want.includes(e.m)));
-    const n = Math.min(o.days, 3), per = Math.max(6, Math.ceil(pool.length / n));
+    const n = Math.min(o.days, 3), per = Math.min(8, Math.max(6, Math.ceil(pool.length / n)));
     for (let d = 0; d < o.days; d++) {
       const items = []; for (let k = 0; k < per; k++) items.push(defItem(pool[(d * per + k) % pool.length], lvl));
       days.push({ name: 'Beweglichkeit', items: items.filter((x, i, a) => a.findIndex((y) => y.ex === x.ex) === i) });
