@@ -1,11 +1,12 @@
 # Formwerk – Projektgedächtnis für Claude Code
 
-Trainings-App mit Schwerpunkt Calisthenics (kein Spiel). Vanilla-JS-Module + DOM, kein Build-Schritt, Hochformat fürs iPhone (Web-App über „Zum Home-Bildschirm“), dunkel/orange. Stand: **v0.4.2** (Versionsnummer `VERSION` in app.js steht in den Einstellungen und unten im Baukasten; bei jeder Auslieferung erhöhen). Ausführliche Doku: `README.md`.
+Trainings-App mit Schwerpunkt Calisthenics (kein Spiel). Vanilla-JS-Module + DOM, kein Build-Schritt, Hochformat fürs iPhone (Web-App über „Zum Home-Bildschirm“), dunkel/orange. Stand: **v0.5.0** (Versionsnummer `VERSION` in app.js steht in den Einstellungen und unten im Baukasten; bei jeder Auslieferung erhöhen). Ausführliche Doku: `README.md`.
 
 ## Starten und prüfen
 - Server: `python3 -m http.server 8057` in diesem Ordner, dann http://localhost:8057/
 - Tests: `node --test tools/test.mjs`
 - Durchlauf im Browser (braucht Playwright): `node tools/e2e.cjs [Bildordner]`
+- Baukasten ↔ 3D-Figur (alle Vorlagen + Zufallshaltungen, Gelenke auf 2 cm genau): `node tools/baukasten.cjs`
 - 3D-Galerie aller Übungen: `tools/figuren3d.html?von=0&n=72&cols=8` (auch `?ids=a,b`, `?sex=f`)
 - Test-Zugriff in der Konsole: `window.FW`
 
@@ -16,7 +17,7 @@ Trainings-App mit Schwerpunkt Calisthenics (kein Spiel). Vanilla-JS-Module + DOM
 - `js/stats.js` – Auswertung (kcal = (MET − 1) × Grundumsatz/h nach Mifflin-St Jeor, `bmr`/`tdee`/`PAL`/`ACT` fürs Profil; Belastung = Anstrengung × Minuten, Bestwerte, Tendenz).
 - `js/store.js` – Speicher in localStorage (`formwerk.save`), Sicherungs-Code.
 - `js/anim.js` – Bewegungen `MOVES`: zwei Haltungen aus Hüfte `h`, Schulter `s`, Hand `ha`, Fuß `f` (optional `ha2`/`f2`; dritte Zahl = seitlicher Abstand in m), Geräte `p`, Anker `an`, Blick `view`. Zuordnung `BY_ID`/`BY_PAT`. `guess(text)` + `WORDS` ordnen eigenen Übungen per Schlüsselwort eine Bewegung zu (keine echte KI; Wortstamm, Umlaute, Mehrzahl, englische Namen; erstes Wort = Anzeigename, `_` = Leerzeichen). In der App erst nach Knopf „Animation erstellen“ (`nxmake`). Zeichnet auch die 2D-Strichfigur als Rückfall.
-- `js/editor.js` – Baukasten für eigene Animationen (`mountEditor`, `fromMove`): Start/Ende per Finger in den Ansichten Seite/Vorne/Hinten/Oben (vorne/oben ändern den seitlichen Abstand, `proj`, `K` = Einheiten je Meter). Ellbogen/Knie: Haltungs-Schlüssel `e`/`e2`/`k`/`k2` = Richtpunkt für die Knickrichtung (+ seitlicher Abstand), `joints` nimmt die nähere IK-Lösung, body.js nutzt den Abstand als Pol; alte Bewegungen haben sie nicht und bleiben gleich. Zweiter Arm/Bein wird beim ersten Ziehen eigenständig (`own`), Geräte, Ablauf, Blick. Gespeichert als `e.anim` (gleiches Format wie `MOVES`, `b` vollständig) an der eigenen Übung, damit auch im Sicherungs-Code. `moveOf` nimmt `e.anim` zuerst (Arbeitskopie, `validAnim` prüft). Aktionen `nxedit`, `edanim`, `edsave`.
+- `js/editor.js` – Baukasten für eigene Animationen (`mountEditor`, `fromMove`, `joints3`). Rechnet jede Haltung als 3D-Modell mit den echten Maßen der Figur (`setBody({dims, realPose})` aus app.js); Seite/Vorne/Hinten/Oben sind nur Blickrichtungen darauf (`V`/`unV`). Baukasten-Animationen tragen `ed: 1`: body.js (`edBuild`) nimmt die Punkte dann als echte Positionen (kein Verankern/Kürzen), Ellbogen/Knie über Richtpunkte `e`/`e2`/`k`/`k2` [x, y, seitlich m] mit derselben Gelenk-Lösung (`ik3` = body.js `limb`). Vorlagen werden über `realPose` so übernommen, wie die 3D-Figur sie zeigt; Drehen/Rundrücken/Kopf (`tw`, `c`, `rt` …) fallen weg. Geräte werden in allen Ansichten mit den Maßen aus body.js gezeichnet. Zweiter Arm/Bein wird beim ersten Ziehen eigenständig (`own`). Gespeichert als `e.anim` an der eigenen Übung (auch im Sicherungs-Code); `moveOf` nimmt `e.anim` zuerst (Arbeitskopie, `validAnim`). Aktionen `nxedit`, `edanim`, `edsave`.
 - `js/body.js` – 3D-Figur: three.js r160 (`lib/`), CC0-Modell von Quaternius (`models/mann.glb`, `frau.glb`). Ein WebGL-Renderer malt in `canvas.b3[data-ex]`; `data-live` = bewegt, sonst Standbild aus dem Cache.
 - `js/app.js` – Oberfläche: Seiten `PAGES`, Aktionen `A` über `data-a`, Eingaben `C` über `data-c`, `media(e, cls)` für die Figur. Trainings-Übersicht im Kreis: `PAGES.wover`, Blatt `woSheet`, Aktionen `wo/wmod/wsk/wmv/wgo`, übersprungen = `it.skip`.
 - `sw.js` – Offline-Speicher. Bei JEDER Änderung `CACHE` erhöhen, neue Dateien in `FILES` eintragen.

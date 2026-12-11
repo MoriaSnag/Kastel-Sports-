@@ -4,10 +4,11 @@ import { MUS, EQ, CAT, ZONE, LVL, EQ_SETS, GOALS, SKILLS, generate, defItem } fr
 import * as ST from './stats.js';
 import { S, load, save, exportCode, importCode, reset } from './store.js';
 import { figure, figInit, guess, moveName, moveOf, moveByKey } from './anim.js';
-import { initBody, setSex, bodyState, forget } from './body.js';
-import { mountEditor, fromMove } from './editor.js';
+import { initBody, setSex, bodyState, forget, dims, realPose } from './body.js';
+import { mountEditor, fromMove, setBody } from './editor.js';
+setBody({ dims, realPose });
 
-const VERSION = '0.4.2';
+const VERSION = '0.5.0';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
