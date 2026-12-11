@@ -188,6 +188,8 @@ textarea { min-height: 84px; margin: 6px 0; font-size: 13px; }
 .olist .ic { flex: none; }
 .olist li { display: flex; align-items: center; gap: 6px; background: var(--c1); border-radius: 14px; padding: 8px 8px 8px 12px; border-left: 3px solid transparent; }
 .olist li > div { flex: 1; min-width: 0; } .olist b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .olist small { color: var(--mu); font-size: 12px; }
+.olist .ic.go { color: var(--ac); }
+.ovl { color: var(--mu); font-size: 12px; margin: 14px 0 0; text-align: center; }
 .olist li.on { border-left-color: var(--ac); } .olist li.dd { border-left-color: var(--ok); } .olist li.sk { opacity: .5; }
 .mrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; font-weight: 600; } .mrow small { color: var(--mu); font-weight: 400; }
 .stp.sm { width: 170px; flex: none; } .stp.sm button { height: 44px; width: 44px; font-size: 22px; } .stp.sm b { font-size: 19px; font-variant-numeric: tabular-nums; }
