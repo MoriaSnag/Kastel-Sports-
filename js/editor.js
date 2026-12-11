@@ -1,12 +1,16 @@
 // Baukasten für eigene Animationen: Start- und Endhaltung mit dem Finger einstellen.
 // Eine Animation hat dasselbe Format wie die Bewegungen in anim.js ({ a, b, p, … }), b ist hier immer vollständig.
-import { L, moveByKey, moveKeys, moveName, _draw } from './anim.js';
+import { L, moveByKey, moveKeys, moveName, joints, _draw } from './anim.js';
 
 const NAME = { h: 'Hüfte', s: 'Schulter', ha: 'Hand', ha2: 'zweite Hand', f: 'Fuß', f2: 'zweiter Fuß' };
 const VB = [-15, -22, 130, 122];
 const GEAR = [['floor', 'Boden'], ['bar', 'Stange'], ['bars', 'Barren'], ['box', 'Bank'], ['wall', 'Wand'], ['db', 'Kurzhanteln'], ['bb', 'Langhantel'], ['kb', 'Kettlebell'], ['band', 'Band']];
 const SPEED = { 0: ['Langsam', 4, 5], 1: ['Normal', 0, 0], 2: ['Schnell', 1.4, 2] };
 const r1 = (v) => Math.round(v * 10) / 10;
+// Ansichten zum Bearbeiten. Seite = gespeicherte Ebene; vorne/hinten/oben zeigen den seitlichen Abstand (dritte Zahl, Meter) als Breite.
+const K = 40, DEF = { h: 0.19, f: 0.09 }, HIP = 0.09, SHO = 0.19;
+const VIEWS = [['side', 'Seite'], ['front', 'Vorne'], ['back', 'Hinten'], ['top', 'Oben']];
+const HINT = { side: 'Zieh die goldenen Punkte nach vorne, hinten, oben oder unten.', front: 'Von vorne: Hände und Füße nach außen, innen, oben oder unten ziehen.', back: 'Von hinten: Hände und Füße nach außen, innen, oben oder unten ziehen.', top: 'Von oben: Hände und Füße nach außen, innen, vorne oder hinten ziehen.' };
 const clean = (m) => JSON.parse(JSON.stringify(m, (k, v) => (k[0] === '_' || k === 'vb' ? undefined : v)));
 
 /** Macht aus einer Bewegung eine bearbeitbare Animation: Start a und Ende b vollständig, zweite Hand/Fuß nur wenn nötig. */
@@ -48,11 +52,39 @@ export function mountEditor(host, start, onChange, preview = '') {
     const go = () => { last = Date.now(); sync(m); onChange(clean(m)); };
     if (now || Date.now() - last > 120) go(); else timer = setTimeout(go, 120);
   };
-  const keys = () => ['f2', 'ha2', 'f', 'h', 's', 'ha'].filter((k) => m[pose][k]);
+  let vw = m.view || 'side';
+  const keys = () => ['f2', 'ha2', 'f', 'h', 's', 'ha'].filter((k) => m[pose][k] && (vw === 'side' || k !== 's'));
+  // Bildschirm-Punkt eines Gelenks in der gewählten Ansicht (ha2/f2 ohne eigene Werte = gespiegelt)
+  const side = (k) => (k.endsWith('2') ? -1 : 1), sg = () => (vw === 'back' ? -1 : 1);
+  const latOf = (P, k) => { const b = k.replace('2', ''), q = P[k] || P[b], v = P[k] ? q[2] : P[b][2]; return v ?? DEF[b[0] === 'h' ? 'h' : 'f']; };
+  const proj = (k, P) => {
+    if (vw === 'side') return P[k];
+    const b = k.replace('2', ''), q = P[k] || P[b];
+    if (k === 'h' || k === 's') return vw === 'top' ? [50, 100 - q[0]] : [50, q[1]];
+    const x = 50 + (vw === 'top' ? 1 : sg()) * side(k) * latOf(P, k) * K;
+    return vw === 'top' ? [x, 100 - q[0]] : [x, q[1]];
+  };
+  const flat = (P) => {
+    const F = (p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1), H = proj('h', P), Sh = proj('s', P), d = vw === 'top' ? 1 : sg();
+    const jt = (c, w, sd) => [50 + d * sd * w * K, c[1]];
+    // Ellbogen/Knie: Höhe bzw. Vorlage aus der Seitenansicht, Breite zwischen Schulter/Hüfte und Hand/Fuß
+    const J = joints({ a: P, b: {}, kb: m.kb, eb: m.eb, p: [] }, 0), mid = { ha: J.arm[0], ha2: J.arm2[0], f: J.leg[0], f2: J.leg2[0] };
+    const limb = (root, w, k, cls) => { const e = mid[k], lw = (w + latOf(P, k)) / 2, x = 50 + d * side(k) * lw * K, j = vw === 'top' ? [x, 100 - e[0]] : [x, e[1]]; return `<path class="${cls}" d="M${F(root)}L${F(j)}L${F(proj(k, P))}"/>`; };
+    const far = limb(jt(Sh, SHO, -1), SHO, 'ha2', 'far') + limb(jt(H, HIP, -1), HIP, 'f2', 'far');
+    const near = limb(jt(Sh, SHO, 1), SHO, 'ha', 'near') + limb(jt(H, HIP, 1), HIP, 'f', 'near');
+    const up = vw === 'top' ? 0 : (P.s[1] - P.h[1]) / L.torso, head = vw === 'top' ? [50, Sh[1] - 2] : [50, Sh[1] + up * 9.5];
+    const torso = `<path class="near" d="M${F(H)}L${F(Sh)}M${F(jt(Sh, SHO, -1))}L${F(jt(Sh, SHO, 1))}M${F(jt(H, HIP, -1))}L${F(jt(H, HIP, 1))}"/>`;
+    return vw === 'top' ? far + torso + near + `<circle class="hd" cx="${head[0]}" cy="${head[1].toFixed(1)}" r="6.5"/>` : far + torso + `<circle class="hd" cx="${head[0]}" cy="${head[1].toFixed(1)}" r="6.5"/>` + near;
+  };
   const stage = () => {
     const P = m[pose], O = m[pose === 'a' ? 'b' : 'a'], base = { kb: m.kb, eb: m.eb, p: [] };
-    const hd = keys().map((k) => `<g class="hn k-${k} ${k === sel ? 'on' : ''}" data-k="${k}" transform="translate(${P[k][0]} ${P[k][1]})"><circle class="hit" r="8"/><circle class="dot" r="${k === 'h' || k === 's' ? 3.4 : 3}"/></g>`).join('');
-    const S = m[pose][sel], lab = S ? `<text class="lab" x="${Math.min(100, Math.max(-8, S[0] + 6))}" y="${Math.max(-15, S[1] - 7)}">${NAME[sel]}</text>` : '';
+    const hd = keys().map((k) => { const q = proj(k, P); return `<g class="hn k-${k} ${k === sel ? 'on' : ''}" data-k="${k}" transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)})"><circle class="hit" r="8"/><circle class="dot" r="${k === 'h' || k === 's' ? 3.4 : 3}"/></g>`; }).join('');
+    const S = keys().includes(sel) ? proj(sel, P) : null, lab = S ? `<text class="lab" x="${Math.min(100, Math.max(-8, S[0] + 6))}" y="${Math.max(-15, S[1] - 7)}">${NAME[sel]}</text>` : '';
+    if (vw !== 'side') {
+      const fl = vw !== 'top' && m.p.some((x) => x[0] === 'floor') ? `<path class="fl" d="M${VB[0]} 93.5H${VB[0] + VB[2]}"/>` : '';
+      const tag = `<text class="lab dim" x="${VB[0] + 3}" y="${VB[1] + 7}">${vw === 'top' ? '↑ vorne' : vw === 'front' ? 'von vorne' : 'von hinten'}</text>`;
+      return fl + tag + `<g class="ghost">${flat(O)}</g><g class="bd">${flat(P)}</g>` + hd + lab;
+    }
     return _draw.props({ p: m.p }, VB) + `<g class="ghost">${_draw.body({ ...base, a: O, b: {} }, 0)}</g><g class="bd">${_draw.body({ ...base, a: P, b: {} }, 0)}</g>` + hd + lab;
   };
   const seg = (id, opts, cur) => `<div class="seg sm">${opts.map(([v, t]) => `<button data-ed="${id}" data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
@@ -64,8 +96,9 @@ export function mountEditor(host, start, onChange, preview = '') {
   };
   const panel = () => `
     ${seg('pose', [['a', '① Start'], ['b', '② Ende']], pose)}
+    ${seg('v2', VIEWS, vw)}
     <div class="edwrap"><svg class="figure edstage" viewBox="${VB.join(' ')}">${stage()}</svg></div>
-    <p class="hint">Zieh die goldenen Punkte. Die blasse Figur ist die ${pose === 'a' ? 'Endhaltung' : 'Starthaltung'}. Oben läuft die Bewegung als Vorschau.</p>
+    <p class="hint">${HINT[vw]} Die blasse Figur ist die ${pose === 'a' ? 'Endhaltung' : 'Starthaltung'}. Oben läuft die Bewegung als Vorschau.</p>
     <div class="row"><button class="btn ghost" data-ed="copy">${pose === 'a' ? 'Ende = Start' : 'Start = Ende'}</button><button class="btn ghost" data-ed="swap">Start ↔ Ende</button></div>
     <div id="ed_lat">${lat()}</div>
     <h3>Körper</h3><div class="chips">
@@ -84,6 +117,15 @@ export function mountEditor(host, start, onChange, preview = '') {
   const pt = (ev) => { const r = svg().getBoundingClientRect(); return [VB[0] + (ev.clientX - r.left) / r.width * VB[2], VB[1] + (ev.clientY - r.top) / r.height * VB[3]]; };
   const move = (k, p) => {
     const P = m[pose];
+    if (vw !== 'side') {
+      const top = vw === 'top';
+      if (k === 'h') { const d = top ? (100 - p[1]) - P.h[0] : p[1] - P.h[1], i = top ? 0 : 1; P.h[i] += d; P.s[i] += d; }
+      else {
+        const lat = Math.round(Math.max(-0.3, Math.min(0.9, (p[0] - 50) / (K * side(k) * (top ? 1 : sg())))) * 100) / 100;
+        const q = P[k] || P[k.replace('2', '')].slice(); P[k] = top ? [100 - p[1], q[1], lat] : [q[0], p[1], lat];
+      }
+      return fix(m, P);
+    }
     if (k === 'h') { const dx = p[0] - P.h[0], dy = p[1] - P.h[1]; P.h = p; P.s = [P.s[0] + dx, P.s[1] + dy]; }
     else if (k === 's') P.s = p;
     else P[k] = [p[0], p[1], ...P[k].slice(2)];
@@ -93,9 +135,9 @@ export function mountEditor(host, start, onChange, preview = '') {
     if (!ev.target.closest('.edstage')) return;
     const p = pt(ev), P = m[pose];
     let k = ev.target.closest('[data-k]')?.dataset.k;
-    if (!k) { let best = 15; for (const q of keys()) { const d = Math.hypot(P[q][0] - p[0], P[q][1] - p[1]); if (d < best) { best = d; k = q; } } }
+    if (!k) { let best = 15; for (const q of keys()) { const c = proj(q, P), d = Math.hypot(c[0] - p[0], c[1] - p[1]); if (d < best) { best = d; k = q; } } }
     if (!k) return;
-    ev.preventDefault(); sel = k; drag = { k, off: [P[k][0] - p[0], P[k][1] - p[1]] }; svg().setPointerCapture(ev.pointerId); draw();
+    const c = proj(k, P); ev.preventDefault(); sel = k; drag = { k, off: [c[0] - p[0], c[1] - p[1]] }; svg().setPointerCapture(ev.pointerId); draw();
   });
   host.addEventListener('pointermove', (ev) => { if (!drag) return; const p = pt(ev); move(drag.k, [p[0] + drag.off[0], p[1] + drag.off[1]]); draw(); emit(); });
   const end = () => { if (drag) { drag = null; emit(true); } };
@@ -125,7 +167,8 @@ export function mountEditor(host, start, onChange, preview = '') {
       }
       case 'hold': if (+v) { m.hold = 1; m.stay = 1; m.th = 1; } else { delete m.hold; delete m.stay; delete m.th; } if (m.dur) { const d = SPEED[speed()][m.hold ? 2 : 1]; if (d) m.dur = d; else delete m.dur; } break;
       case 'speed': { const d = SPEED[v][m.hold ? 2 : 1]; if (d) m.dur = d; else delete m.dur; break; }
-      case 'view': if (v) m.view = v; else delete m.view; break;
+      case 'view': if (v) m.view = v; else delete m.view; vw = v || 'side'; if (vw !== 'side' && sel === 's') sel = 'ha'; break;
+      case 'v2': vw = v; if (vw !== 'side' && sel === 's') sel = 'ha'; break;
       default: return;
     }
     ev.preventDefault(); full(); emit(true);
@@ -139,7 +182,7 @@ export function mountEditor(host, start, onChange, preview = '') {
     if (ev.target.dataset.edS !== 'tpl' || !ev.target.value) return;
     load(moveByKey(ev.target.value));
   });
-  function load(mv) { m = fromMove(mv); pose = 'a'; sel = 'ha'; full(); emit(true); }
+  function load(mv) { m = fromMove(mv); pose = 'a'; sel = 'ha'; vw = m.view || 'side'; full(); emit(true); }
   full(); emit(true);
   return { load, get: () => clean(m) };
 }

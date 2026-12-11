@@ -205,3 +205,4 @@ textarea { min-height: 84px; margin: 6px 0; font-size: 13px; }
 .fld input[type=range] { width: 100%; accent-color: var(--ac); background: none; border: 0; padding: 0; min-height: 40px; -webkit-appearance: auto; appearance: auto; }
 .edprev { position: sticky; top: -16px; z-index: 3; background: var(--bg); padding: 16px 0 6px; margin-top: -10px; }
 .edprev .media.anim { width: min(100%, 34vh); margin: 0 auto; }
+.edstage .lab.dim { fill: var(--mu); stroke: none; font-weight: 600; font-size: 4.5px; }
