@@ -3,8 +3,9 @@ import { EXERCISES } from './exercises.js';
 import { MUS, EQ, CAT, ZONE, LVL, EQ_SETS, GOALS, SKILLS, generate, defItem } from './plans.js';
 import * as ST from './stats.js';
 import { S, load, save, exportCode, importCode, reset } from './store.js';
-import { figure, figInit, guess, moveName } from './anim.js';
-import { initBody, setSex, bodyState } from './body.js';
+import { figure, figInit, guess, moveName, moveOf, moveByKey } from './anim.js';
+import { initBody, setSex, bodyState, forget } from './body.js';
+import { mountEditor, fromMove } from './editor.js';
 
 const VERSION = '0.3.0';
 const $ = (q) => document.querySelector(q);
@@ -213,6 +214,7 @@ function exSheet(id) {
   openSheet(`${media(e, 'anim')}<h2>${esc(e.n)}</h2><div class="chips">${tags(e)}</div><p>${esc(e.h || '')}</p>
     ${se.length ? `<h3>Deine Entwicklung</h3>${chart(se)}` : ''}
     ${pk ? `<button class="btn big" data-a="pickex" data-id="${id}">Zum Plan hinzufügen</button>` : ''}
+    ${e.own ? `<button class="btn ghost" data-a="edanim" data-id="${id}">✎ Animation selbst einstellen</button>` : ''}
     ${e.own ? `<button class="btn ghost danger" data-a="delex" data-id="${id}">Eigene Übung löschen</button>` : ''}`);
 }
 function newExSheet() {
@@ -223,10 +225,10 @@ function newExSheet() {
     <label class="fld">Stufe${sel('nx_l', { 1: LVL[1], 2: LVL[2], 3: LVL[3] })}</label>
     <label class="fld">Beschreibe die Bewegung<textarea id="nx_h" data-c="nxd" placeholder="z. B. Sandsack vor der Brust halten und tief in die Hocke gehen"></textarea></label>
     <h3>Animation</h3><p class="hint" id="nx_hint">Gib Name oder Beschreibung ein und tippe dann auf „Animation erstellen“.</p>
-    <button class="btn ghost" data-a="nxmake" id="nx_make">✦ Animation erstellen</button>
-    <div id="nx_prev"></div>
+    <div class="row"><button class="btn ghost" data-a="nxmake" id="nx_make">✦ Animation erstellen</button><button class="btn ghost" data-a="nxedit" id="nx_edit">✎ Figur selbst einstellen</button></div>
+    <div id="nx_prev"></div><div id="nx_ed"></div>
     <button class="btn big" data-a="saveex">Speichern</button>`);
-  U.neu = { id: '_neu', n: '', m: 'chest', p: 'custom', mv: null, pick: 0, made: 0 };
+  U.neu = { id: '_neu', n: '', m: 'chest', p: 'custom', mv: null, pick: 0, made: 0 }; U.ned = null;
 }
 const nxText = () => ($('#nx_n').value + ' ' + $('#nx_h').value).trim();
 /** Bewegung beim Speichern: die gewählte, sonst die erkannte (falls Name oder Beschreibung etwas Passendes enthält). */
@@ -238,6 +240,7 @@ function nxUpdate(full) {
   if (!n.pick || !g.find((x) => x.k === n.mv)) { n.mv = g[0].k; n.pick = 0; }
   const chips = g.map((x) => `<button class="chip ${x.k === n.mv ? 'on' : ''}" data-a="nxpick" data-k="${x.k}">${moveName(x.k)}</button>`).join('');
   $('#nx_hint').textContent = g[0].score >= 2 ? `Erkannt: ${moveName(n.mv)}. Passt es nicht, tippe unten eine andere Bewegung an.` : 'Keine passende Bewegung erkannt. Beschreibe die Übung genauer (z. B. „Klimmzug“, „Kniebeuge“, „Plank“) oder wähle unten eine aus.';
+  if (n.anim) { $('#nx_hint').textContent = 'Eigene Figur: Zieh die Punkte unten. Ein Vorschlag lädt ihn als Vorlage.'; }
   if (full || !$('#nx_chips')) $('#nx_prev').innerHTML = `${media(n, 'anim')}<div class="chips" id="nx_chips">${chips}</div>`; else $('#nx_chips').innerHTML = chips;
 }
 
@@ -381,9 +384,23 @@ const A = {
   delplan: () => { if (!confirm('Diesen Plan wirklich löschen?')) return; S.plans = S.plans.filter((p) => p.id !== U.arg.id); if (S.active === U.arg.id) S.active = S.plans[0] ? S.plans[0].id : null; save(); go('plans'); },
   fcat: (d) => { U.f.c = d.v; render(); },
   skill: (d) => { S.skills[d.id] ? delete S.skills[d.id] : S.skills[d.id] = 1; save(); render(); },
-  newex: newExSheet, nxpick: (d) => { U.neu.mv = d.k; U.neu.pick = 1; nxUpdate(); },
+  newex: newExSheet, nxpick: (d) => { U.neu.mv = d.k; U.neu.pick = 1; if (U.ned) U.ned.load(moveByKey(d.k)); nxUpdate(); },
+  nxedit: () => {
+    const n = U.neu; n.m = $('#nx_m').value;
+    if (U.ned) { U.ned = null; n.anim = null; $('#nx_ed').innerHTML = ''; $('#nx_edit').textContent = '✎ Figur selbst einstellen'; if (!n.made) $('#nx_prev').innerHTML = ''; return nxUpdate(true); }
+    const k = n.made ? n.mv : nxMove(); n.anim = fromMove(moveByKey(k || 'stand'));
+    if (!$('#nx_prev .media')) $('#nx_prev').innerHTML = media(n, 'anim');
+    U.ned = mountEditor($('#nx_ed'), n.anim, (a) => { n.anim = a; });
+    $('#nx_edit').textContent = '✕ Eigene Figur verwerfen'; nxUpdate(); $('#nx_ed').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+  edanim: (d) => {
+    const e = X(d.id); U.ed = { id: '_ed', m: e.m, anim: fromMove(moveOf(e)) };
+    openSheet(`<h2>Animation: ${esc(e.n)}</h2>${media(U.ed, 'anim')}<div id="ed_host"></div><button class="btn big" data-a="edsave" data-id="${e.id}">Animation speichern</button><button class="btn ghost" data-a="ex" data-id="${e.id}">Abbrechen</button>`);
+    mountEditor($('#ed_host'), U.ed.anim, (a) => { U.ed.anim = a; });
+  },
+  edsave: (d) => { const e = BY[d.id]; if (!e || !U.ed) return; e.anim = U.ed.anim; delete e.mv; U.ed = null; save(); forget(e.id); render(); exSheet(e.id); toast('Animation gespeichert'); },
   nxmake: () => { if (!nxText()) return toast('Bitte erst Name oder Beschreibung eingeben'); const n = U.neu; n.made = 1; n.pick = 0; $('#nx_make').textContent = '↻ Neu erstellen'; nxUpdate(true); },
-  saveex: () => { const n = $('#nx_n').value.trim(); if (!n) return toast('Bitte einen Namen eingeben'); S.custom.push({ id: 'x' + Date.now().toString(36), n, own: 1, p: 'custom', c: $('#nx_c').value, t: +$('#nx_t').value, m: $('#nx_m').value, e: $('#nx_e').value, l: +$('#nx_l').value, h: $('#nx_h').value.trim(), mv: nxMove() }); reindex(); save(); closeSheet(); render(); toast('Übung gespeichert'); },
+  saveex: () => { const n = $('#nx_n').value.trim(); if (!n) return toast('Bitte einen Namen eingeben'); S.custom.push({ id: 'x' + Date.now().toString(36), n, own: 1, p: 'custom', c: $('#nx_c').value, t: +$('#nx_t').value, m: $('#nx_m').value, e: $('#nx_e').value, l: +$('#nx_l').value, h: $('#nx_h').value.trim(), mv: nxMove(), ...(U.neu && U.neu.anim ? { anim: U.neu.anim } : {}) }); U.ned = null; reindex(); save(); closeSheet(); render(); toast('Übung gespeichert'); },
   delex: (d) => { if (!confirm('Übung löschen? Sie verschwindet auch aus deinen Plänen.')) return; S.custom = S.custom.filter((e) => e.id !== d.id); S.plans.forEach((p) => p.days.forEach((x) => x.items = x.items.filter((i) => i.ex !== d.id))); reindex(); save(); closeSheet(); render(); },
   stat: (d) => { U.stat = d.k; render(); },
   delsession: () => { if (!confirm('Diese Einheit löschen?')) return; S.log = S.log.filter((s) => s.id !== U.arg.id); save(); go('stats'); },
@@ -440,7 +457,7 @@ window.addEventListener('pagehide', save);
 
 load(); reindex();
 if (S.cur) U.page = 'workout';
-render(); setInterval(tick, 200); const finder = (id) => id === '_neu' ? U.neu : BY[id];
+render(); setInterval(tick, 200); const finder = (id) => id === '_neu' ? U.neu : id === '_ed' ? U.ed : BY[id];
 figInit(finder); initBody(finder, S.profile.fig || 'm');
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then((r) => { r.update(); let re = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!re && !S.cur) { re = true; location.reload(); } }); }).catch(() => {});
 window.FW = { S: () => S, go, A, X, all, generate, tick, U: () => U };

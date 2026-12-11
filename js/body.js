@@ -3,7 +3,7 @@
 // Winkel gelesen, mit den echten Körpermaßen neu aufgebaut, am Kontaktpunkt verankert und per IK auf das Skelett gelegt.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { moveOf, joints, phase, L, _test } from './anim.js';
+import { moveOf, joints, phase, L, _test, ownReset } from './anim.js';
 
 const V3 = THREE.Vector3, Qn = THREE.Quaternion;
 const X = new V3(1, 0, 0), Y = new V3(0, 1, 0), Z = new V3(0, 0, 1);
@@ -303,6 +303,8 @@ export function initBody(finder, sex) {
   document.addEventListener('pointermove', (ev) => { if (drag) az = drag.a - (ev.clientX - drag.x) * 0.6; });
   const end = () => { drag = null; }; document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
 }
-export async function setSex(sex) { if (B && B.sex === sex) return; const old = B; B = null; cache.clear(); if (old) { old.renderer.dispose(); old.renderer.forceContextLoss(); } for (const k of Object.values(_test.MOVES)) { delete k._p; delete k._fit; delete k._m; } document.querySelectorAll('canvas.b3.ok:not([data-live])').forEach((c) => c.classList.remove('ok')); await load(sex); }
+export async function setSex(sex) { if (B && B.sex === sex) return; const old = B; B = null; cache.clear(); if (old) { old.renderer.dispose(); old.renderer.forceContextLoss(); } for (const k of Object.values(_test.MOVES)) { delete k._p; delete k._fit; delete k._m; } ownReset(); document.querySelectorAll('canvas.b3.ok:not([data-live])').forEach((c) => c.classList.remove('ok')); await load(sex); }
+/** Standbild einer Übung neu zeichnen lassen (nach dem Bearbeiten ihrer Animation). */
+export function forget(id) { cache.delete(id); document.querySelectorAll(`canvas.b3[data-ex="${id}"]:not([data-live])`).forEach((c) => c.classList.remove('ok')); }
 export const bodyState = () => ({ ready: !!B, failed, cached: cache.size });
 export const _dbg = { shoot: (e, t, w, h, turn = 0) => { shoot(e, t, w, h, turn); return B.renderer.domElement; }, B: () => B, rebuild };
