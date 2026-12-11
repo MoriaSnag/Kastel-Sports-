@@ -13,6 +13,8 @@ einarm_liegestuetz|Einarmige Liegestütze|Single-Arm Push-Up|push_h|brust|none|r
 ring_liegestuetz|Ring-Liegestütze|Suspended Push-Up|push_h|brust|ring|r|2|c|Ringe knapp über dem Boden, oben leicht nach außen drehen.
 enge_liegestuetz|Enge Liegestütze (Diamant)|Push-Ups - Close Triceps Position|triceps|trizeps|none|r|2|c|Hände eng unter der Brust, Ellbogen dicht am Körper.
 bank_dips|Bank-Dips|Bench Dips|triceps|trizeps|none|r|1|c|Hände auf der Bank hinter dir, Schultern nicht nach vorn fallen lassen.
+knie_bank_dips|Bank-Dips mit gebeugten Knien|-|triceps|trizeps|none|r|1|c|Füße näher an der Bank, Knie gebeugt – so trägst du weniger Gewicht. Leichter Einstieg.
+erhoehte_bank_dips|Bank-Dips mit erhöhten Füßen|-|triceps|trizeps|none|r|2|c|Füße auf einer zweiten Bank oder einem Stuhl, Beine gestreckt. Schwerer als normale Bank-Dips.
 stuetz|Stützhalten am Barren|-|dip|schulter|dip|t|1|c|Arme gestreckt, Schultern aktiv nach unten drücken, Körper ruhig.
 dip_neg|Negative Dips|-|dip|brust|dip|r|1|c|Oben einsteigen und 3–5 Sekunden langsam ablassen.
 dips|Dips am Barren|Dips - Chest Version|dip|brust|dip|r|2|c|Leicht vorlehnen, bis die Schultern knapp unter den Ellbogen sind, ganz hochdrücken.
@@ -36,12 +38,15 @@ kh_schulterdruecken|Kurzhantel-Schulterdrücken|Dumbbell Shoulder Press|push_v|s
 arnold_press|Arnold Press|Arnold Dumbbell Press|push_v|schulter|kh|r|2|k|Unten Handflächen zu dir, beim Drücken nach außen drehen.
 schulterpresse|Schulterpresse (Maschine)|Machine Shoulder (Military) Press|push_v|schulter|masch|r|1|k|Rücken an der Lehne, nicht ganz durchstrecken.
 kb_press|Kettlebell-Drücken|One-Arm Kettlebell Military Press To The Side|push_v|schulter|kb|r|2|k|Kettlebell in der Rack-Position, Handgelenk gerade, über den Kopf drücken.
+kh_schulter_1|Einarmiges Kurzhantel-Schulterdrücken|-|push_v|schulter|kh|r|1|k|Eine Hantel von Ohrhöhe nach oben drücken, Rumpf fest, nicht zur Seite lehnen.
+band_schulterdruecken|Schulterdrücken mit Band|-|push_v|schulter|band|r|1|k|Auf das Band stellen, Griffe auf Schulterhöhe, gerade nach oben drücken.
 seitheben|Seitheben|Side Lateral Raise|delts|schulter|kh|r|1|k|Arme leicht gebeugt bis Schulterhöhe, ohne Schwung.
 frontheben|Frontheben|Front Dumbbell Raise|delts|schulter|kh|r|1|k|Arm gestreckt bis Augenhöhe heben, langsam ablassen.
 kabel_seitheben|Seitheben am Kabel|Standing Low-Pulley Deltoid Raise|delts|schulter|kabel|r|1|k|Gleichmäßige Spannung über den ganzen Weg.
 band_seitheben|Seitheben mit Band|Lateral Raise - With Bands|delts|schulter|band|r|1|k|Auf das Band stellen, bis Schulterhöhe heben.
 reverse_fly|Reverse Flys vorgebeugt|Reverse Flyes|reardelt|schulter|kh|r|1|k|Oberkörper vorgebeugt, Arme seitlich öffnen, Schulterblätter zusammen.
 face_pull|Face Pulls|Face Pull|reardelt|schulter|kabel|r|1|k|Seil zur Stirn ziehen, Ellbogen hoch, außen rotieren.
+band_face_pull|Face Pulls mit Band|-|reardelt|schulter|band|r|1|k|Band auf Kopfhöhe befestigen, zur Stirn ziehen, Ellbogen hoch.
 band_pull_apart|Band Pull-Aparts|Band Pull Apart|reardelt|schulter|band|r|1|k|Band vor der Brust mit gestreckten Armen auseinanderziehen.
 reverse_butterfly|Reverse Butterfly|Reverse Machine Flyes|reardelt|schulter|masch|r|1|k|Arme nach hinten öffnen, Schultern tief lassen.
 schulterheben|Schulterheben (Shrugs)|Dumbbell Shrug|traps|ruecken|kh|r|1|k|Schultern gerade zu den Ohren ziehen, kurz halten, nicht kreisen.
@@ -64,6 +69,7 @@ australian|Australian Pull-ups (Rudern an der Stange)|Inverted Row|pull_h|ruecke
 ring_rudern|Ring-Rudern|Inverted Row with Straps|pull_h|ruecken|ring|r|1|c|Je flacher der Körper, desto schwerer. Schulterblätter zusammen.
 lh_rudern|Langhantelrudern|Bent Over Barbell Row|pull_h|ruecken|lh|r|2|k|Rücken gerade, Oberkörper vorgebeugt, Stange zum Bauchnabel.
 kh_rudern|Kurzhantelrudern einarmig|One-Arm Dumbbell Row|pull_h|ruecken|kh|r|1|k|Eine Hand abstützen, Ellbogen eng am Körper nach hinten ziehen.
+kh_rudern_beid|Kurzhantelrudern vorgebeugt (beidarmig)|Bent Over Two-Dumbbell Row|pull_h|ruecken|kh|r|1|k|Rücken gerade vorgebeugt, beide Hanteln gleichzeitig zum Bauch ziehen.
 kabelrudern|Rudern am Kabel|Seated Cable Rows|pull_h|ruecken|kabel|r|1|k|Aufrecht sitzen, Griff zum Bauch, Schulterblätter zusammen.
 tbar|T-Bar-Rudern|T-Bar Row with Handle|pull_h|ruecken|lh|r|2|k|Rücken gerade, aus den Ellbogen ziehen.
 ruder_masch|Rudermaschine (Kraft)|Leverage Iso Row|pull_h|ruecken|masch|r|1|k|Brust am Polster, Griffe zum Körper ziehen.
@@ -72,6 +78,7 @@ band_rudern|Rudern mit Band|-|pull_h|ruecken|band|r|1|k|Band auf Brusthöhe befe
 superman|Superman|Superman|back_ext|ruecken_u|none|r|1|c|Arme und Beine gleichzeitig anheben, kurz halten.
 rueckenstrecker|Rückenstrecken|Hyperextensions (Back Extensions)|back_ext|ruecken_u|masch|r|1|k|Aus der Hüfte beugen, bis zur geraden Linie aufrichten.
 kh_curl|Kurzhantel-Curls|Dumbbell Bicep Curl|biceps|bizeps|kh|r|1|k|Ellbogen bleiben am Körper, kein Schwung.
+kh_curl_wechsel|Kurzhantel-Curls abwechselnd|-|biceps|bizeps|kh|r|1|k|Erst rechts, dann links curlen. Ellbogen bleiben am Körper.
 hammer_curl|Hammer-Curls|Hammer Curls|biceps|bizeps|kh|r|1|k|Daumen zeigen nach oben – trainiert auch den Unterarm.
 konz_curl|Konzentrations-Curls|Concentration Curls|biceps|bizeps|kh|r|1|k|Ellbogen am Innenschenkel abstützen, oben fest anspannen.
 lh_curl|Langhantel-Curls|Barbell Curl|biceps|bizeps|lh|r|1|k|Aufrecht stehen, Stange im Bogen heben, langsam ablassen.
@@ -80,18 +87,24 @@ kabel_curl|Curls am Kabel|Standing Biceps Cable Curl|biceps|bizeps|kabel|r|1|k|G
 band_curl|Curls mit Band|-|biceps|bizeps|band|r|1|k|Auf das Band stellen und curlen.
 trizeps_kabel|Trizepsdrücken am Kabel|Triceps Pushdown|triceps|trizeps|kabel|r|1|k|Ellbogen am Körper, Arme ganz strecken.
 trizeps_seil|Trizepsdrücken mit Seil|Triceps Pushdown - Rope Attachment|triceps|trizeps|kabel|r|1|k|Unten das Seil auseinanderziehen.
+band_trizeps|Trizepsdrücken mit Band|-|triceps|trizeps|band|r|1|k|Band oben an Tür oder Stange befestigen, Ellbogen am Körper, Arme nach unten strecken.
 kh_trizeps_kopf|Trizepsstrecken über Kopf|Standing Dumbbell Triceps Extension|triceps|trizeps|kh|r|1|k|Ellbogen zeigen nach oben, Hantel hinter den Kopf senken.
+kh_trizeps_1|Einarmiges Trizepsstrecken über Kopf|-|triceps|trizeps|kh|r|1|k|Eine Hantel hinter den Kopf senken, Ellbogen zeigt nach oben und bleibt ruhig.
 skullcrusher|Stirndrücken (Skullcrusher)|EZ-Bar Skullcrusher|triceps|trizeps|lh|r|2|k|Oberarme senkrecht, Stange zur Stirn senken.
 kickback|Trizeps-Kickbacks|Tricep Dumbbell Kickback|triceps|trizeps|kh|r|1|k|Oberarm waagerecht, Unterarm nach hinten strecken.
 handgelenk_curl|Handgelenk-Curls|Palms-Up Dumbbell Wrist Curl Over A Bench|forearm|unterarm|kh|r|1|k|Unterarm auflegen, nur das Handgelenk bewegen.
 farmers|Farmer's Walk|Farmer's Walk|carry|unterarm|kh|t|1|k|Schwere Gewichte tragen, aufrecht gehen, Schultern hinten.
 kniebeuge_kg|Kniebeugen|Bodyweight Squat|knee|quad|none|r|1|c|Hüfte zurück und runter, Knie über den Füßen, Fersen am Boden.
+sumo_kniebeuge|Sumo-Kniebeugen|-|knee|po|none|r|1|c|Breiter Stand, Fußspitzen nach außen, Knie zeigen über die Füße, aufrecht tief gehen.
+band_kniebeuge|Kniebeugen mit Band|-|knee|quad|band|r|1|k|Auf das Band stellen, Griffe auf Schulterhöhe halten, tief beugen und kräftig aufstehen.
 wandsitzen|Wandsitzen|-|knee|quad|none|t|1|c|Rücken an die Wand, Knie 90°, halten.
 sprungkniebeuge|Sprungkniebeugen|Freehand Jump Squat|plyo|quad|none|r|1|c|Aus der Hocke explosiv springen, weich landen.
 pistol_box|Einbeinige Kniebeuge auf Box|Single-Leg High Box Squat|knee|quad|none|r|2|c|Einbeinig auf eine Bank setzen und wieder aufstehen.
 shrimp|Shrimp Squats|-|knee|quad|none|r|3|c|Hinteren Fuß greifen, Knie sanft zum Boden führen.
 pistol|Pistol Squats|Kettlebell Pistol Squat|knee|quad|none|r|3|c|Einbeinig ganz tief, freies Bein vorn gestreckt, Ferse bleibt unten.
 goblet|Goblet Squats|Goblet Squat|knee|quad|kh|r|1|k|Gewicht vor der Brust halten, aufrecht tief beugen.
+kniebeuge_kh|Kniebeugen mit Kurzhanteln|Dumbbell Squat|knee|quad|kh|r|1|k|Hanteln hängen seitlich, Rücken gerade, Hüfte zurück und tief.
+kb_sumo|Sumo-Kniebeugen mit Kettlebell|-|knee|po|kb|r|1|k|Kettlebell hängt zwischen den Beinen, breiter Stand, aufrecht tief gehen.
 kniebeuge|Langhantel-Kniebeugen|Barbell Squat|knee|quad|lh|r|2|k|Stange auf dem oberen Rücken, Bauch fest, mindestens bis zur Waagerechten.
 frontkniebeuge|Frontkniebeugen|Front Barbell Squat|knee|quad|lh|r|3|k|Stange auf den Schultern vorn, Ellbogen hoch, aufrecht bleiben.
 beinpresse|Beinpresse|Leg Press|knee|quad|masch|r|1|k|Füße schulterbreit, Knie nicht ganz durchdrücken, Po bleibt im Sitz.
@@ -99,21 +112,30 @@ hackenschmidt|Hackenschmidt-Kniebeuge|Hack Squat|knee|quad|masch|r|2|k|Rücken a
 beinstrecker|Beinstrecker|Leg Extensions|quad_iso|quad|masch|r|1|k|Oben kurz halten, langsam ablassen.
 sissy|Sissy Squats|Weighted Sissy Squat|quad_iso|quad|none|r|2|c|Knie nach vorn schieben, Körper bleibt eine Linie, irgendwo festhalten.
 ausfallschritt|Ausfallschritte|Bodyweight Walking Lunge|lunge|quad|none|r|1|c|Großer Schritt, hinteres Knie knapp über dem Boden, Oberkörper aufrecht.
+rueck_ausfall|Ausfallschritte rückwärts|-|lunge|quad|none|r|1|c|Großer Schritt nach hinten, vorderes Knie bleibt über dem Fuß. Schont die Knie.
 bulgarian_kg|Bulgarian Split Squats|-|lunge|quad|none|r|2|c|Hinterer Fuß auf der Bank, vorderes Bein macht die Arbeit.
 cossack|Cossack Squats|-|lunge|quad|none|r|2|c|Breiter Stand, seitlich tief auf ein Bein, das andere bleibt gestreckt.
 step_up|Step-ups|Dumbbell Step Ups|lunge|quad|none|r|1|c|Auf eine Bank steigen, oben ganz strecken, kontrolliert absteigen.
+step_up_kh|Step-ups mit Kurzhanteln|-|lunge|quad|kh|r|1|k|Hanteln seitlich, auf die Bank steigen, oben ganz strecken.
 kh_ausfallschritt|Kurzhantel-Ausfallschritte|Dumbbell Lunges|lunge|quad|kh|r|1|k|Hanteln seitlich, Schritt nach vorn, kraftvoll zurückdrücken.
 bulgarian|Bulgarian Split Squats mit Kurzhanteln|Split Squat with Dumbbells|lunge|quad|kh|r|2|k|Hinterer Fuß erhöht, senkrecht nach unten.
 lh_ausfall|Langhantel-Ausfallschritte|Barbell Lunge|lunge|quad|lh|r|2|k|Stange auf dem Rücken, stabiler Rumpf.
 glute_bridge|Beckenheben (Glute Bridge)|Butt Lift (Bridge)|glute|po|none|r|1|c|Fersen in den Boden drücken, Hüfte ganz strecken, Po anspannen.
 einbein_bridge|Einbeiniges Beckenheben|Single Leg Glute Bridge|glute|po|none|r|2|c|Ein Bein in der Luft, Becken bleibt gerade.
+glute_bridge_hoch|Beckenheben mit erhöhten Füßen|-|glute|po|none|r|2|c|Fersen auf Bank oder Sofa, Hüfte hoch, Po fest anspannen.
+glute_bridge_kh|Beckenheben mit Kurzhantel|-|glute|po|kh|r|1|k|Hantel mit beiden Händen auf der Hüfte halten, Hüfte ganz strecken.
 kickback_po|Glute Kickbacks|Glute Kickback|glute|po|none|r|1|c|Im Vierfüßlerstand das Bein nach hinten oben strecken.
 hip_thrust|Hip Thrusts|Barbell Hip Thrust|glute|po|lh|r|2|k|Schultern auf der Bank, Stange in der Hüftbeuge, oben kurz halten.
+hip_thrust_kg|Hip Thrusts ohne Gewicht|-|glute|po|none|r|1|c|Schultern auf Bank oder Sofa, Hände auf der Hüfte, Hüfte hoch bis zur geraden Linie.
+hip_thrust_1|Einbeinige Hip Thrusts|-|glute|po|none|r|2|c|Ein Bein gestreckt in der Luft, mit dem anderen die Hüfte hochdrücken. Becken bleibt gerade.
+hip_thrust_kh|Hip Thrusts mit Kurzhantel|-|glute|po|kh|r|1|k|Hantel quer auf der Hüftbeuge festhalten, oben kurz halten.
 einbein_rdl_kg|Einbeiniges Kreuzheben ohne Gewicht|-|hinge|beinb|none|r|1|c|Standbein leicht gebeugt, Oberkörper und freies Bein bilden eine Linie.
 slider_curl|Beinbeuger-Slides|Platform Hamstring Slides|ham_iso|beinb|none|r|2|c|Fersen auf Handtuch oder Socken, Hüfte oben, Fersen heranziehen.
 nordic|Nordic Curls|Natural Glute Ham Raise|ham_iso|beinb|none|r|3|c|Füße fixieren, Körper langsam gestreckt nach vorn ablassen.
 kh_rdl|Rumänisches Kreuzheben mit Kurzhanteln|Stiff-Legged Dumbbell Deadlift|hinge|beinb|kh|r|1|k|Hüfte nach hinten schieben, Rücken gerade, Dehnung hinten im Bein.
+band_rdl|Rumänisches Kreuzheben mit Band|-|hinge|beinb|band|r|1|k|Auf das Band stellen, Hüfte nach hinten schieben, Rücken gerade, wieder aufrichten.
 einbein_rdl|Einbeiniges Kreuzheben|Kettlebell One-Legged Deadlift|hinge|beinb|kb|r|2|k|Gewicht nah am Standbein führen, Hüfte gerade halten.
+einbein_rdl_kh|Einbeiniges Kreuzheben mit Kurzhantel|-|hinge|beinb|kh|r|2|k|Hantel in der Hand gegenüber dem Standbein, Hüfte bleibt gerade.
 kb_swing|Kettlebell-Swings|One-Arm Kettlebell Swings|hinge|po|kb|r|1|k|Die Kraft kommt aus der Hüfte, Arme sind nur Seile.
 kreuzheben|Kreuzheben|Barbell Deadlift|hinge|ruecken_u|lh|r|2|k|Stange nah am Körper, Rücken gerade, Beine und Hüfte strecken gemeinsam.
 rdl|Rumänisches Kreuzheben|Romanian Deadlift|hinge|beinb|lh|r|2|k|Knie leicht gebeugt, Stange an den Beinen entlang bis unters Knie.
@@ -124,10 +146,13 @@ beinbeuger_sitz|Beinbeuger sitzend|Seated Leg Curl|ham_iso|beinb|masch|r|1|k|Pol
 abduktor|Abduktoren-Maschine|Thigh Abductor|glute|po|masch|r|1|k|Beine gegen den Widerstand nach außen drücken.
 adduktor|Adduktoren-Maschine|Thigh Adductor|adduct|quad|masch|r|1|k|Beine gegen den Widerstand schließen.
 wadenheben|Wadenheben|-|calves|waden|none|r|1|c|Auf einer Stufe, ganz hoch auf die Zehen, unten tief dehnen.
+wadenheben_1|Einbeiniges Wadenheben|-|calves|waden|none|r|2|c|Auf einem Bein an der Stufe, ganz hoch auf die Zehen, langsam ablassen.
 kh_wadenheben|Wadenheben mit Kurzhanteln|Standing Dumbbell Calf Raise|calves|waden|kh|r|1|k|Oben kurz halten, langsam ablassen.
 wadenheben_masch|Wadenheben an der Maschine|Standing Calf Raises|calves|waden|masch|r|1|k|Voller Bewegungsweg, kein Wippen.
 wadenheben_sitz|Wadenheben sitzend|Seated Calf Raise|calves|waden|masch|r|1|k|Trifft vor allem den tiefen Wadenmuskel.
 plank|Unterarmstütz (Plank)|Plank~|core_s|bauch|none|t|1|c|Ellbogen unter den Schultern, Po und Bauch fest, gerade Linie.
+plank_hoch|Hoher Stütz (Arme gestreckt)|-|core_s|bauch|none|t|1|c|Wie oben bei der Liegestütze: Arme gestreckt, Körper eine gerade Linie.
+plank_bein|Plank mit Beinheben|-|core_s|bauch|none|r|2|c|Im Unterarmstütz abwechselnd ein gestrecktes Bein anheben, Hüfte bleibt ruhig.
 seitstuetz|Seitstütz|Side Bridge|core_s|bauch|none|t|1|c|Seitlich auf dem Unterarm, Hüfte hoch. Jede Seite einzeln.
 hollow|Hollow Body Hold|-|core_s|bauch|none|t|2|c|Unterer Rücken am Boden, Arme und Beine gestreckt knapp über dem Boden.
 dead_bug|Dead Bug|Dead Bug|core|bauch|none|r|1|c|Rücken bleibt am Boden, gegengleich Arm und Bein strecken.
@@ -137,6 +162,7 @@ reverse_crunch|Reverse Crunches|Reverse Crunch|core|bauch|none|r|1|c|Becken vom 
 beinheben_liegend|Beinheben liegend|Flat Bench Lying Leg Raise|core|bauch|none|r|1|c|Beine gestreckt heben, unterer Rücken bleibt am Boden.
 bicycle|Fahrrad-Crunches|Air Bike|core|bauch|none|r|1|c|Ellbogen zum gegenüberliegenden Knie, langsam drehen.
 russian_twist|Russian Twists|Russian Twist|core|bauch|none|r|1|c|Oberkörper zurücklehnen, von Seite zu Seite drehen.
+russian_twist_kh|Russian Twists mit Gewicht|-|core|bauch|kh|r|2|k|Hantel oder Wasserflasche mit beiden Händen, von Seite zu Seite drehen.
 flutter|Flutter Kicks|Flutter Kicks|core|bauch|none|t|1|c|Beine knapp über dem Boden abwechselnd auf und ab.
 v_ups|Klappmesser|Jackknife Sit-Up|core|bauch|none|r|2|c|Arme und Beine treffen sich über der Körpermitte.
 knieheben_haeng|Knieheben hängend|-|core|bauch|bar|r|1|c|An der Stange hängen, Knie zur Brust, nicht schwingen.

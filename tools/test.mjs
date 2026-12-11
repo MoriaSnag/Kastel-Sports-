@@ -105,3 +105,12 @@ test('Baukasten: eigene Animation wird gespeichert und abgespielt', async () => 
   const P = { h: [50, 56], s: [50, 30], ha: [50, 50], f: [50, 90] }, j = (e) => _test.joints({ a: { ...P, e }, b: {}, p: [] }, 0).arm[0][0];
   assert.ok(j([58, 40]) > 50 && j([42, 40]) < 50, 'Ellbogen-Punkt bestimmt die Knickrichtung');
 });
+
+test('Varianten: jede Gruppe zeigt auf echte Übungen, neue Varianten sind erreichbar', async () => {
+  const { VARIANTS, variantsOf } = await import('../js/plans.js');
+  for (const g of VARIANTS) for (const id of g) assert.ok(by[id], 'Variante fehlt: ' + id);
+  for (const id of ['hip_thrust_kg', 'hip_thrust_1', 'hip_thrust_kh']) assert.ok(variantsOf('hip_thrust').includes(id), id);
+  assert.ok(!variantsOf('hip_thrust').includes('hip_thrust'));
+  assert.ok(variantsOf('pistol').includes('shrimp'), 'Skill-Pfad zählt als Gruppe');
+  assert.deepEqual(variantsOf('gibtsnicht'), []);
+});

@@ -1,20 +1,22 @@
 // Formwerk – Oberfläche. Seiten werden als HTML-Text gebaut, Klicks laufen über data-a.
 import { EXERCISES } from './exercises.js';
-import { MUS, EQ, CAT, ZONE, LVL, EQ_SETS, GOALS, SKILLS, generate, defItem } from './plans.js';
+import { MUS, EQ, CAT, ZONE, LVL, EQ_SETS, GOALS, SKILLS, generate, defItem, variantsOf } from './plans.js';
 import * as ST from './stats.js';
 import { S, load, save, exportCode, importCode, reset } from './store.js';
-import { figure, figInit, guess, moveName, moveOf, moveByKey } from './anim.js';
+import { figure, figInit, guess, moveName, moveOf, moveByKey, moveKeyOf } from './anim.js';
 import { initBody, setSex, bodyState, forget, dims, realPose } from './body.js';
 import { mountEditor, fromMove, setBody } from './editor.js';
 setBody({ dims, realPose });
 
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
 let U = { page: 'home', arg: {}, f: { q: '', c: '', m: '', e: '' }, stat: 'load' };
 let BY = {};
-const all = () => EXERCISES.concat(S.custom);
+/** Bibliothek + eigene Übungen. Angepasste Vorlagen (S.mods[id]) überdecken nur die geänderten Felder, das Original bleibt unverändert. */
+const all = () => EXERCISES.map((e) => S.mods && S.mods[e.id] ? { ...e, ...S.mods[e.id], mod: 1 } : e).concat(S.custom);
+const ORIG = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 const reindex = () => { BY = Object.fromEntries(all().map((e) => [e.id, e])); };
 const X = (id) => BY[id] || { id, n: 'Gelöschte Übung', m: 'ganz', e: 'none', t: 0, l: 1, c: 'k', p: 'custom', h: '' };
 
@@ -131,7 +133,7 @@ PAGES.plan = () => {
     <div class="daysel">${p.days.map((x, i) => `<button data-a="eday" data-i="${i}" class="${i === di ? 'on' : ''}">${esc(x.name)}</button>`).join('')}<button data-a="addday">＋ Tag</button></div>
     ${d ? `<div class="row"><input class="sub" value="${esc(d.name)}" data-c="dname" placeholder="Name des Tages"><button class="ic danger" data-a="delday" title="Tag löschen">🗑</button></div>
     ${d.items.map((it, i) => { const e = X(it.ex); return `<div class="item">
-      <div class="ih" >${media(e)}<b data-a="ex" data-id="${e.id}">${esc(e.n)}</b><button class="ic" data-a="mv" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'}>↑</button><button class="ic" data-a="mv" data-i="${i}" data-d="1" ${i < d.items.length - 1 ? '' : 'disabled'}>↓</button><button class="ic danger" data-a="rm" data-i="${i}">✕</button></div>
+      <div class="ih" >${media(e)}<b data-a="ex" data-id="${e.id}">${esc(e.n)}</b>${variantsOf(e.id).length ? `<button class="ic" data-a="vars" data-i="${i}" title="Variante wählen">⇄</button>` : ''}<button class="ic" data-a="mv" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'}>↑</button><button class="ic" data-a="mv" data-i="${i}" data-d="1" ${i < d.items.length - 1 ? '' : 'disabled'}>↓</button><button class="ic danger" data-a="rm" data-i="${i}">✕</button></div>
       <div class="ir"><label>Sätze${num('sets', i, it.sets)}</label>
       <label><button class="mode" data-a="mode" data-i="${i}">${it.t ? (isMin(it) ? 'Minuten' : 'Sekunden') : 'Wdh'} ⇄</button>${num('tgt', i, isMin(it) ? Math.round(it.tgt / 60) : it.tgt)}</label>
       <label>kg${num('w', i, it.w, 0.5)}</label><label>Pause s${num('rest', i, it.rest, 5)}</label></div></div>`; }).join('')}
@@ -145,7 +147,7 @@ PAGES.plan = () => {
 const libList = () => {
   const f = U.f, q = f.q.trim().toLowerCase();
   const l = all().filter((e) => (!f.c || e.c === f.c) && (!f.m || e.m === f.m) && (!f.e || e.e === f.e) && (!q || e.n.toLowerCase().includes(q)));
-  return `<p class="hint">${l.length} Übungen</p>` + l.map((e) => `<button class="ex" data-a="ex" data-id="${e.id}">${media(e)}<span><b>${esc(e.n)}</b><small>${MUS[e.m]} · ${EQ[e.e]} · ${LVL[e.l]}</small></span><i>${e.t ? '⏱' : ''}</i></button>`).join('');
+  return `<p class="hint">${l.length} Übungen</p>` + l.map((e) => `<button class="ex" data-a="ex" data-id="${e.id}">${media(e)}<span><b>${esc(e.n)}</b><small>${MUS[e.m]} · ${EQ[e.e]} · ${LVL[e.l]}${e.mod ? ' · angepasst' : e.own ? ' · eigene' : ''}</small></span><i>${e.t ? '⏱' : ''}</i></button>`).join('');
 };
 PAGES.lib = () => {
   const f = U.f, pk = U.arg.pick, sel = (k, o, all) => `<select data-c="filter" data-k="${k}"><option value="">${all}</option>${Object.entries(o).map(([v, n]) => `<option value="${v}" ${f[k] === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
@@ -230,25 +232,44 @@ function exSheet(id) {
   openSheet(`${media(e, 'anim')}<h2>${esc(e.n)}</h2><div class="chips">${tags(e)}</div><p>${esc(e.h || '')}</p>
     ${se.length ? `<h3>Deine Entwicklung</h3>${chart(se)}` : ''}
     ${pk ? `<button class="btn big" data-a="pickex" data-id="${id}">Zum Plan hinzufügen</button>` : ''}
-    ${e.own ? `<button class="btn ghost" data-a="edanim" data-id="${id}">✎ Animation selbst einstellen</button>` : ''}
+    ${varList(id, (v) => `data-a="ex" data-id="${v}"`)}
+    ${BY[id] ? `<button class="btn ghost" data-a="editex" data-id="${id}">✎ Übung anpassen</button>
+    <button class="btn ghost" data-a="edanim" data-id="${id}">✎ Animation im Baukasten einstellen</button>` : ''}
+    ${e.mod ? `<button class="btn ghost" data-a="resetex" data-id="${id}">↺ Original wiederherstellen</button><p class="hint">Du hast diese Übung angepasst. Das Original geht dabei nicht verloren.</p>` : ''}
     ${e.own ? `<button class="btn ghost danger" data-a="delex" data-id="${id}">Eigene Übung löschen</button>` : ''}`);
 }
-function newExSheet() {
-  const sel = (id, o) => `<select id="${id}">${Object.entries(o).map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>`;
-  openSheet(`<h2>Eigene Übung</h2><label class="fld">Name<input id="nx_n" placeholder="z. B. Sandsack-Kniebeuge"></label>
-    <div class="row"><label class="fld">Bereich${sel('nx_c', CAT)}</label><label class="fld">Art${sel('nx_t', { 0: 'Wiederholungen', 1: 'auf Zeit' })}</label></div>
-    <div class="row"><label class="fld">Muskel${sel('nx_m', MUS)}</label><label class="fld">Gerät${sel('nx_e', EQ)}</label></div>
-    <label class="fld">Stufe${sel('nx_l', { 1: LVL[1], 2: LVL[2], 3: LVL[3] })}</label>
-    <label class="fld">Beschreibe die Bewegung<textarea id="nx_h" data-c="nxd" placeholder="z. B. Sandsack vor der Brust halten und tief in die Hocke gehen"></textarea></label>
-    <h3>Animation</h3><p class="hint" id="nx_hint">Gib Name oder Beschreibung ein und tippe dann auf „Animation erstellen“.</p>
-    <div class="row"><button class="btn ghost" data-a="nxmake" id="nx_make">✦ Animation erstellen</button><button class="btn ghost" data-a="nxedit" id="nx_edit">✎ Figur selbst einstellen</button></div>
+/** Varianten einer Übung als Liste mit kleiner Figur; attr(id) liefert die Klick-Daten je Variante. */
+function varList(id, attr, title = 'Varianten') {
+  const l = variantsOf(id).filter((v) => BY[v]);
+  if (!l.length) return '';
+  return `${title ? `<h3>${title}</h3>` : ''}<p class="hint">Gleiche Bewegung – leichter, schwerer, einbeinig, ohne Gewicht oder mit anderem Gerät.</p><div class="vars">${l.map((v) => { const x = BY[v]; return `<button class="ex" ${attr(v)}>${media(x)}<span><b>${esc(x.n)}</b><small>${EQ[x.e]} · ${LVL[x.l]}</small></span><i>›</i></button>`; }).join('')}</div>`;
+}
+/** Variante wählen: im Plan (k = 'plan') oder im laufenden Training (k = 'wo') die Übung an Stelle i austauschen. */
+function varSheet(k, i) {
+  const it = k === 'plan' ? curDay().items[i] : cur().items[i], e = X(it.ex);
+  openSheet(`<h2>Variante wählen</h2><p class="hint">Statt <b>${esc(e.n)}</b>. Sätze und Pause bleiben, wie du sie eingestellt hast.</p>
+    ${varList(it.ex, (v) => `data-a="swap" data-k="${k}" data-i="${i}" data-id="${v}"`, '') || '<p class="empty">Für diese Übung gibt es keine Varianten.</p>'}
+    <button class="btn ghost" data-a="${k === 'plan' ? 'close' : 'wo'}" data-i="${i}">Abbrechen</button>`);
+}
+/** Formular für eine neue eigene Übung oder zum Anpassen einer vorhandenen (eigene oder aus der Bibliothek). */
+function newExSheet(src) {
+  const e = src || null, sel = (id, o, v) => `<select id="${id}">${Object.entries(o).map(([k, n]) => `<option value="${k}" ${e && String(v) === k ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+  openSheet(`<h2>${e ? 'Übung anpassen' : 'Eigene Übung'}</h2>${e && !e.own ? `<p class="hint">Deine Änderungen gelten überall in der App. Das Original kannst du jederzeit mit „Original wiederherstellen“ zurückholen.</p>` : ''}
+    <label class="fld">Name<input id="nx_n" placeholder="z. B. Sandsack-Kniebeuge" value="${e ? esc(e.n) : ''}"></label>
+    <div class="row"><label class="fld">Bereich${sel('nx_c', CAT, e && e.c)}</label><label class="fld">Art${sel('nx_t', { 0: 'Wiederholungen', 1: 'auf Zeit' }, e && e.t)}</label></div>
+    <div class="row"><label class="fld">Muskel${sel('nx_m', MUS, e && e.m)}</label><label class="fld">Gerät${sel('nx_e', EQ, e && e.e)}</label></div>
+    <label class="fld">Stufe${sel('nx_l', { 1: LVL[1], 2: LVL[2], 3: LVL[3] }, e && e.l)}</label>
+    <label class="fld">${e ? 'Beschreibung' : 'Beschreibe die Bewegung'}<textarea id="nx_h" data-c="nxd" placeholder="z. B. Sandsack vor der Brust halten und tief in die Hocke gehen">${e ? esc(e.h || '') : ''}</textarea></label>
+    <h3>Animation</h3><p class="hint" id="nx_hint">${e ? (e.anim ? 'Diese Übung hat eine selbst eingestellte Figur. Mit „Figur selbst einstellen“ kannst du sie ändern.' : 'So sieht die Bewegung gerade aus. Du kannst eine andere vorschlagen lassen oder die Figur selbst einstellen.') : 'Gib Name oder Beschreibung ein und tippe dann auf „Animation erstellen“.'}</p>
+    <div class="row"><button class="btn ghost" data-a="nxmake" id="nx_make">${e ? '✦ Andere vorschlagen' : '✦ Animation erstellen'}</button><button class="btn ghost" data-a="nxedit" id="nx_edit">✎ Figur selbst einstellen</button></div>
     <div id="nx_prev"></div><div id="nx_ed"></div>
-    <button class="btn big" data-a="saveex">Speichern</button><p class="hint">Kastel Sports ${VERSION}</p>`);
-  U.neu = { id: '_neu', n: '', m: 'chest', p: 'custom', mv: null, pick: 0, made: 0 }; U.ned = null;
+    <button class="btn big" data-a="saveex">Speichern</button>${e ? `<button class="btn ghost" data-a="ex" data-id="${e.id}">Abbrechen</button>` : ''}<p class="hint">Kastel Sports ${VERSION}</p>`);
+  U.neu = e ? { id: '_neu', n: e.n, m: e.m, p: e.p, mv: moveKeyOf(e), mv0: e.mv, pick: 0, made: 0, anim: e.anim ? JSON.parse(JSON.stringify(e.anim)) : null, edit: e.id } : { id: '_neu', n: '', m: 'chest', p: 'custom', mv: null, pick: 0, made: 0 }; U.ned = null;
+  if (e) { forget('_neu'); $('#nx_prev').innerHTML = media(U.neu, 'anim'); }
 }
 const nxText = () => ($('#nx_n').value + ' ' + $('#nx_h').value).trim();
 /** Bewegung beim Speichern: die gewählte, sonst die erkannte (falls Name oder Beschreibung etwas Passendes enthält). */
-const nxMove = () => { const n = U.neu; if (n && n.made) return n.mv; const g = guess(nxText(), { m: $('#nx_m').value }); return g[0].score >= 2 ? g[0].k : null; };
+const nxMove = () => { const n = U.neu; if (n && n.made) return n.mv; if (n && n.edit) return n.mv0; const g = guess(nxText(), { m: $('#nx_m').value }); return g[0].score >= 2 ? g[0].k : null; };
 /** Vorschau der eigenen Übung: Text auswerten, Vorschläge zeigen. */
 function nxUpdate(full) {
   const n = U.neu; if (!n || !$('#nx_n')) return;
@@ -326,6 +347,7 @@ function woSheet(i) {
     ${it.t ? '' : row('w', own ? 'Zusatzgewicht' : 'Gewicht', kg(it.w0 || 0) + ' kg', 2.5)}
     ${row('rest', 'Pause danach', fmt(it.rest || 0), 15)}
     <div class="row">${i ? `<button class="btn ghost" data-a="wmv" data-i="${i}" data-d="-1">↑ Früher</button>` : ''}${i < c.items.length - 1 ? `<button class="btn ghost" data-a="wmv" data-i="${i}" data-d="1">↓ Später</button>` : ''}</div>
+    ${!dn && variantsOf(it.ex).length ? `<button class="btn ghost" data-a="wvars" data-i="${i}">⇄ Variante wählen</button>` : ''}
     <button class="btn ghost" data-a="wsk" data-i="${i}">${it.skip ? 'Doch machen' : 'Heute überspringen'}</button>
     ${it.skip || !open ? '' : `<button class="btn big" data-a="wgo" data-i="${i}">Jetzt diese Übung ▶</button>`}`);
 }
@@ -373,6 +395,21 @@ function tick() {
   }
 }
 
+/** Änderungen aus dem Formular übernehmen: eigene Übung direkt, Bibliotheks-Übung als Abweichung in S.mods (nur geänderte Felder). */
+function saveEdit(name) {
+  const id = U.neu.edit, e = BY[id]; if (!e) return;
+  const f = { n: name, c: $('#nx_c').value, t: +$('#nx_t').value, m: $('#nx_m').value, e: $('#nx_e').value, l: +$('#nx_l').value, h: $('#nx_h').value.trim() }, mv = nxMove(), anim = U.neu.anim;
+  if (e.own) { Object.assign(e, f); if (mv) e.mv = mv; else delete e.mv; if (anim) e.anim = anim; else delete e.anim; }
+  else {
+    const o = ORIG[id], d = {};
+    for (const k in f) if (f[k] !== o[k]) d[k] = f[k];
+    if (mv && mv !== moveKeyOf(o)) d.mv = mv;
+    if (anim) d.anim = anim;
+    if (Object.keys(d).length) S.mods[id] = d; else delete S.mods[id];
+  }
+  U.ned = null; reindex(); save(); forget(id); render(); exSheet(id); toast('Änderungen gespeichert');
+}
+
 // ---------- Aktionen ----------
 const curDay = () => { const p = plan(U.arg.id); return p.days[Math.min(U.arg.day || 0, p.days.length - 1)]; };
 const A = {
@@ -400,11 +437,11 @@ const A = {
   delplan: () => { if (!confirm('Diesen Plan wirklich löschen?')) return; S.plans = S.plans.filter((p) => p.id !== U.arg.id); if (S.active === U.arg.id) S.active = S.plans[0] ? S.plans[0].id : null; save(); go('plans'); },
   fcat: (d) => { U.f.c = d.v; render(); },
   skill: (d) => { S.skills[d.id] ? delete S.skills[d.id] : S.skills[d.id] = 1; save(); render(); },
-  newex: newExSheet, nxpick: (d) => { U.neu.mv = d.k; U.neu.pick = 1; if (U.ned) U.ned.load(moveByKey(d.k)); nxUpdate(); },
+  newex: () => newExSheet(), nxpick: (d) => { U.neu.mv = d.k; U.neu.pick = 1; if (U.ned) U.ned.load(moveByKey(d.k)); nxUpdate(); },
   nxedit: () => {
     const n = U.neu; n.m = $('#nx_m').value;
-    if (U.ned) { U.ned = null; n.anim = null; $('#nx_ed').innerHTML = ''; $('#nx_edit').textContent = '✎ Figur selbst einstellen'; if (!n.made) $('#nx_prev').innerHTML = ''; return nxUpdate(true); }
-    const k = n.made ? n.mv : nxMove(); n.anim = fromMove(moveByKey(k || 'stand'));
+    if (U.ned) { U.ned = null; n.anim = null; $('#nx_ed').innerHTML = ''; $('#nx_edit').textContent = '✎ Figur selbst einstellen'; if (!n.made) $('#nx_prev').innerHTML = n.edit ? media(n, 'anim') : ''; return nxUpdate(true); }
+    const k = n.made || n.edit ? n.mv : nxMove(); n.anim = n.anim || fromMove(moveByKey(k || 'stand'));
     U.ned = mountEditor($('#nx_ed'), n.anim, (a) => { n.anim = a; }, media(n, 'anim'));
     $('#nx_edit').textContent = '✕ Eigene Figur verwerfen'; if (n.made) nxUpdate(true); else { $('#nx_prev').innerHTML = ''; nxUpdate(); } $('#nx_ed').scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
@@ -413,10 +450,19 @@ const A = {
     openSheet(`<h2>Animation: ${esc(e.n)}</h2><div id="ed_host"></div><button class="btn big" data-a="edsave" data-id="${e.id}">Animation speichern</button><button class="btn ghost" data-a="ex" data-id="${e.id}">Abbrechen</button><p class="hint">Kastel Sports ${VERSION}</p>`);
     mountEditor($('#ed_host'), U.ed.anim, (a) => { U.ed.anim = a; }, media(U.ed, 'anim'));
   },
-  edsave: (d) => { const e = BY[d.id]; if (!e || !U.ed) return; e.anim = U.ed.anim; delete e.mv; U.ed = null; save(); forget(e.id); render(); exSheet(e.id); toast('Animation gespeichert'); },
+  edsave: (d) => { const e = BY[d.id]; if (!e || !U.ed) return; if (e.own) { e.anim = U.ed.anim; delete e.mv; } else { const m = S.mods[e.id] = { ...(S.mods[e.id] || {}), anim: U.ed.anim }; delete m.mv; } U.ed = null; reindex(); save(); forget(e.id); render(); exSheet(e.id); toast('Animation gespeichert'); },
   nxmake: () => { if (!nxText()) return toast('Bitte erst Name oder Beschreibung eingeben'); const n = U.neu; n.made = 1; n.pick = 0; $('#nx_make').textContent = '↻ Neu erstellen'; nxUpdate(true); },
-  saveex: () => { const n = $('#nx_n').value.trim(); if (!n) return toast('Bitte einen Namen eingeben'); S.custom.push({ id: 'x' + Date.now().toString(36), n, own: 1, p: 'custom', c: $('#nx_c').value, t: +$('#nx_t').value, m: $('#nx_m').value, e: $('#nx_e').value, l: +$('#nx_l').value, h: $('#nx_h').value.trim(), mv: nxMove(), ...(U.neu && U.neu.anim ? { anim: U.neu.anim } : {}) }); U.ned = null; reindex(); save(); closeSheet(); render(); toast('Übung gespeichert'); },
+  saveex: () => { const n = $('#nx_n').value.trim(); if (!n) return toast('Bitte einen Namen eingeben'); if (U.neu && U.neu.edit) return saveEdit(n); S.custom.push({ id: 'x' + Date.now().toString(36), n, own: 1, p: 'custom', c: $('#nx_c').value, t: +$('#nx_t').value, m: $('#nx_m').value, e: $('#nx_e').value, l: +$('#nx_l').value, h: $('#nx_h').value.trim(), mv: nxMove(), ...(U.neu && U.neu.anim ? { anim: U.neu.anim } : {}) }); U.ned = null; reindex(); save(); closeSheet(); render(); toast('Übung gespeichert'); },
   delex: (d) => { if (!confirm('Übung löschen? Sie verschwindet auch aus deinen Plänen.')) return; S.custom = S.custom.filter((e) => e.id !== d.id); S.plans.forEach((p) => p.days.forEach((x) => x.items = x.items.filter((i) => i.ex !== d.id))); reindex(); save(); closeSheet(); render(); },
+  editex: (d) => newExSheet(X(d.id)),
+  resetex: (d) => { if (!confirm('Original wiederherstellen? Deine Änderungen an dieser Übung gehen verloren.')) return; delete S.mods[d.id]; reindex(); save(); forget(d.id); render(); exSheet(d.id); toast('Original wiederhergestellt'); },
+  vars: (d) => varSheet('plan', +d.i), wvars: (d) => varSheet('wo', +d.i),
+  swap: (d) => {
+    const i = +d.i, e = X(d.id);
+    if (d.k === 'plan') { const p = plan(U.arg.id), it = curDay().items[i], old = X(it.ex), n = defItem(e, p.lvl || 2, 'acc', p.goal || 'muskel'); it.ex = e.id; if (n.t !== it.t) { it.t = n.t; it.tgt = n.tgt; } if (old.e !== e.e) it.w = n.w || 0; save(); closeSheet(); render(); }
+    else { const c = cur(), it = c.items[i], old = X(it.ex), n = defItem(e, 2, 'acc'), open = it.sets.filter((x) => !x.done); it.ex = e.id; if (n.t !== it.t) { it.t = n.t; it.tgt = n.tgt; } if (old.e !== e.e) it.w0 = n.w || 0; open.forEach((x) => { x.v = it.tgt; x.w = it.w0; }); if (i === c.i) seek(i); save(); render(); woSheet(i); }
+    toast('Getauscht: ' + e.n);
+  },
   stat: (d) => { U.stat = d.k; render(); },
   delsession: () => { if (!confirm('Diese Einheit löschen?')) return; S.log = S.log.filter((s) => s.id !== U.arg.id); save(); go('stats'); },
   export: async () => { const t = exportCode(); $('#code').value = t; try { await navigator.clipboard.writeText(t); toast('Code kopiert'); } catch (e) { $('#code').select(); toast('Code markiert – jetzt kopieren'); } },
