@@ -14,7 +14,9 @@ for ln in open(os.path.join(here, 'uebungen.txt'), encoding='utf8'):
     i, de, en, pat, mus, eq, mode, lvl, cat, hint = f[:10]
     assert i not in ids, i; ids.add(i)
     assert mode in 'rt' and cat in 'kcamp'
-    e = dict(id=i, n=de, p=pat, m=mus, e=eq, t=1 if mode == 't' else 0, l=int(lvl), c=cat, h=hint)
+    n, _, de = de.partition(';')  # englischer Name; deutscher Name als Suchbegriff
+    e = dict(id=i, n=n, p=pat, m=mus, e=eq, t=1 if mode == 't' else 0, l=int(lvl), c=cat, h=hint)
+    if de: e['d'] = de
     if len(f) == 11: e['z'] = f[10]  # Körperpartie (Physio)
     swap = en.endswith('~'); en = en.rstrip('~')
     if en != '-':
