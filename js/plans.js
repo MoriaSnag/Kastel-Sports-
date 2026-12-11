@@ -1,5 +1,36 @@
 // Ziele, Schwerpunkte, Skill-Pfade und der Plan-Vorschlag. Reine Daten + Logik, kein DOM.
 export const MUS = { brust: 'Brust', lat: 'Latissimus', ruecken: 'Oberer Rücken', schulter: 'Schultern', bizeps: 'Bizeps', trizeps: 'Trizeps', unterarm: 'Unterarme & Griff', bauch: 'Bauch & Rumpf', ruecken_u: 'Unterer Rücken', po: 'Gesäß', quad: 'Oberschenkel', beinb: 'Beinbeuger', waden: 'Waden', ganz: 'Ganzkörper' };
+// Feine Muskeln: Schlüssel → [Name, Muskelgruppe aus MUS]. Übungen tragen m1 (primär) und m2 (sekundär), Quelle tools/muskeln.txt.
+export const MUSF = {
+  brust: ['Brust', 'brust'], brust_o: ['Obere Brust', 'brust'],
+  schulter_v: ['Vordere Schulter', 'schulter'], schulter_s: ['Seitliche Schulter', 'schulter'], schulter_h: ['Hintere Schulter', 'schulter'],
+  rotatoren: ['Rotatorenmanschette', 'schulter'], serratus: ['Sägemuskel (Serratus)', 'schulter'],
+  nacken: ['Nacken', 'ruecken'], trapez: ['Oberer Trapez', 'ruecken'], ruecken_m: ['Mittlerer Rücken', 'ruecken'], lat: ['Latissimus', 'lat'], ruecken_u: ['Unterer Rücken', 'ruecken_u'],
+  bizeps: ['Bizeps', 'bizeps'], trizeps: ['Trizeps', 'trizeps'], unterarm: ['Unterarme & Griff', 'unterarm'],
+  bauch: ['Gerader Bauch', 'bauch'], bauch_s: ['Schräge Bauchmuskeln', 'bauch'], hueftb: ['Hüftbeuger', 'bauch'],
+  po: ['Großer Gesäßmuskel', 'po'], po_s: ['Seitliches Gesäß (Abduktoren)', 'po'], adduktoren: ['Adduktoren', 'quad'],
+  quad: ['Quadrizeps', 'quad'], beinb: ['Beinbeuger', 'beinb'], waden: ['Waden', 'waden'], schienbein: ['Schienbein', 'waden'],
+};
+// Rückfall für Übungen ohne m1 (eigene Übungen, alte Sicherungen): Muskelgruppe → feine Muskeln
+const FINE = { brust: [['brust'], ['trizeps', 'schulter_v']], lat: [['lat'], ['bizeps']], ruecken: [['ruecken_m'], ['lat', 'bizeps']], schulter: [['schulter_v', 'schulter_s'], ['trizeps']],
+  bizeps: [['bizeps'], ['unterarm']], trizeps: [['trizeps'], []], unterarm: [['unterarm'], []], bauch: [['bauch'], ['bauch_s']], ruecken_u: [['ruecken_u'], ['po']],
+  po: [['po'], ['beinb']], quad: [['quad'], ['po']], beinb: [['beinb'], ['po']], waden: [['waden'], []], ganz: [['quad', 'po', 'bauch'], ['schulter_v', 'waden']] };
+/** Primäre und sekundäre Muskeln einer Übung: { p: [...], s: [...] } – mit Rückfall über die Muskelgruppe e.m. */
+export function musclesOf(e) {
+  const ok = (l) => (Array.isArray(l) ? l : []).filter((k) => MUSF[k]);
+  const p = ok(e && e.m1);
+  if (p.length) return { p, s: ok(e.m2).filter((k) => !p.includes(k)) };
+  const f = FINE[e && e.m] || [[], []]; return { p: [...f[0]], s: [...f[1]] };
+}
+/** Gehört die Übung zur Muskelgruppe g (aus MUS)? Zählt die Gruppe e.m und die Gruppen der primären Muskeln. */
+export const inGroup = (e, g) => e.m === g || musclesOf(e).p.some((k) => MUSF[k][1] === g);
+/** Wie stark überschneiden sich zwei Übungen? 2 = gleiche primäre Muskeln, 1 = primär der einen arbeitet bei der anderen mit, 0 = getrennt.
+ *  Gedacht für „in der Pause eine andere Übung machen“: geeignet ist eine Übung mit overlap 0. */
+export function overlap(a, b) {
+  const x = musclesOf(a), y = musclesOf(b), has = (l, m) => l.some((k) => m.includes(k));
+  if (has(x.p, y.p)) return 2;
+  return has(x.p, y.s) || has(y.p, x.s) ? 1 : 0;
+}
 export const EQ = { none: 'Ohne Gerät', bar: 'Klimmzugstange', dip: 'Barren', ring: 'Ringe', kh: 'Kurzhanteln', kb: 'Kettlebell', lh: 'Langhantel', masch: 'Maschinen', kabel: 'Kabelzug', band: 'Bänder', rad: 'Bauchroller', seil: 'Springseil', ausd: 'Cardiogerät' };
 export const CAT = { c: 'Calisthenics', k: 'Kraft', a: 'Ausdauer', m: 'Mobility', p: 'Physio' };
 // Ziel Mobility → Animal Walks & Sprünge: Fortbewegung auf allen vieren und Sprünge (leicht → schwer)

@@ -220,3 +220,4 @@ textarea { min-height: 84px; margin: 6px 0; font-size: 13px; }
 .edstage .pr.gear { stroke-width: 4.5; }
 .edstage .gearf { fill: var(--ac); stroke: #0a0a0a; stroke-width: .8; }
 .edstage .near.thin, .edstage .far.thin { stroke-width: 3; }
+.chip.sub { background: #3a3220; color: var(--ac2); box-shadow: inset 0 0 0 1px var(--ac); }
