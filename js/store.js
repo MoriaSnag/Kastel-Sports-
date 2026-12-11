@@ -1,6 +1,6 @@
 // Spielstand der App: alles in localStorage unter einem Schlüssel.
 const KEY = 'formwerk.save';
-const fresh = () => ({ v: 1, profile: { kg: 75, cm: 0, age: 0, sex: '', act: 2, sound: 1 }, plans: [], active: null, custom: [], log: [], skills: {}, cur: null, wiz: null });
+const fresh = () => ({ v: 1, profile: { kg: 75, cm: 0, age: 0, sex: '', act: 2, sound: 1 }, plans: [], active: null, custom: [], mods: {}, log: [], skills: {}, cur: null, wiz: null });
 
 export let S = fresh();
 export function load() {

@@ -74,6 +74,37 @@ export const SKILLS = {
   bl: { n: 'Back Lever', chain: ['dead_hang', 'skin_cat', 'bl_tuck', 'back_lever'] },
 };
 
+// Varianten: Übungen derselben Bewegung (leichter/schwerer, einbeinig/einarmig, ohne Gewicht, mit Band/Hantel).
+// Eine Übung darf in mehreren Gruppen stehen; die Skill-Pfade zählen zusätzlich als Gruppe.
+export const VARIANTS = [
+  ['hip_thrust', 'hip_thrust_kg', 'hip_thrust_1', 'hip_thrust_kh', 'glute_bridge', 'einbein_bridge', 'glute_bridge_hoch', 'glute_bridge_kh'],
+  ['liegestuetz', 'knie_liegestuetz', 'erhoehte_liegestuetz', 'weite_liegestuetz', 'enge_liegestuetz', 'decline_liegestuetz', 'archer_liegestuetz', 'explosiv_liegestuetz', 'ring_liegestuetz', 'einarm_liegestuetz', 'pseudo_planche_pu'],
+  ['bankdruecken', 'kh_bankdruecken', 'kh_bodenpresse', 'schraegbank_lh', 'kh_schraegbank', 'enges_bankdruecken', 'brustpresse', 'liegestuetz'],
+  ['kh_fliegende', 'kabel_cross', 'butterfly'],
+  ['knie_bank_dips', 'bank_dips', 'erhoehte_bank_dips', 'stuetz', 'dip_neg', 'dips', 'ring_dips', 'stangen_dips'],
+  ['pike_pu', 'erhoehte_pike_pu', 'hspu_wand', 'hspu_frei', 'band_schulterdruecken', 'kh_schulterdruecken', 'kh_schulter_1', 'arnold_press', 'kb_press', 'schulterdruecken_lh', 'schulterpresse'],
+  ['seitheben', 'band_seitheben', 'kabel_seitheben', 'frontheben'],
+  ['band_pull_apart', 'band_face_pull', 'face_pull', 'reverse_fly', 'reverse_butterfly'],
+  ['scap_pull', 'band_klimmzug', 'neg_klimmzug', 'chinup', 'klimmzug', 'weite_klimmzug', 'explosiv_klimmzug', 'archer_klimmzug', 'gewichts_klimmzug', 'einarm_klimmzug', 'latzug', 'latzug_eng'],
+  ['tisch_rudern', 'australian', 'ring_rudern', 'band_rudern', 'kh_rudern', 'kh_rudern_beid', 'kb_rudern', 'lh_rudern', 'tbar', 'kabelrudern', 'ruder_masch'],
+  ['kh_curl', 'kh_curl_wechsel', 'hammer_curl', 'konz_curl', 'band_curl', 'lh_curl', 'sz_curl', 'kabel_curl'],
+  ['band_trizeps', 'trizeps_kabel', 'trizeps_seil', 'kh_trizeps_kopf', 'kh_trizeps_1', 'skullcrusher', 'kickback', 'enge_liegestuetz', 'bank_dips'],
+  ['kniebeuge_kg', 'sumo_kniebeuge', 'band_kniebeuge', 'goblet', 'kniebeuge_kh', 'kb_sumo', 'kniebeuge', 'frontkniebeuge', 'sprungkniebeuge', 'wandsitzen', 'beinpresse', 'hackenschmidt'],
+  ['ausfallschritt', 'rueck_ausfall', 'kh_ausfallschritt', 'lh_ausfall', 'bulgarian_kg', 'bulgarian', 'step_up', 'step_up_kh', 'cossack'],
+  ['einbein_rdl_kg', 'einbein_rdl_kh', 'einbein_rdl', 'band_rdl', 'kh_rdl', 'rdl', 'kreuzheben', 'sumo', 'good_morning', 'kb_swing'],
+  ['slider_curl', 'nordic', 'beinbeuger', 'beinbeuger_sitz'],
+  ['wadenheben', 'wadenheben_1', 'kh_wadenheben', 'wadenheben_masch', 'wadenheben_sitz'],
+  ['plank', 'plank_hoch', 'plank_bein', 'seitstuetz', 'hollow'],
+  ['crunch', 'situp', 'bicycle', 'russian_twist', 'russian_twist_kh', 'kabel_crunch', 'v_ups'],
+  ['reverse_crunch', 'beinheben_liegend', 'knieheben_haeng', 'beinheben_haeng', 'toes_to_bar', 'scheibenwischer'],
+];
+/** Alle Varianten einer Übung (ohne sie selbst), in der Reihenfolge leicht → schwer der ersten passenden Gruppe. */
+export function variantsOf(id) {
+  const out = [];
+  for (const g of VARIANTS.concat(Object.values(SKILLS).map((s) => s.chain))) if (g.includes(id)) for (const x of g) if (x !== id && !out.includes(x)) out.push(x);
+  return out;
+}
+
 const T = {
   A: ['Ganzkörper A', [['push_h', 'main'], ['pull_v', 'main'], ['knee', 'main'], ['hinge', 'acc'], ['push_v', 'acc'], ['core', 'core']]],
   B: ['Ganzkörper B', [['push_v', 'main'], ['pull_h', 'main'], ['lunge', 'main'], ['glute hinge', 'acc'], ['dip triceps', 'acc'], ['core_s', 'core']]],

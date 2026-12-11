@@ -278,12 +278,50 @@ Object.assign(BY_ID, { aussenrot_band: 'physER', innenrot_band: 'physIR', aussen
   kinn_einziehen: 'chintuck', nacken_seit: 'necktilt', nacken_drehen: 'neckturn', bws_rotation: 'bwsrot', bird_dog: 'birddog', becken_kippen: 'pelvtilt', mckenzie: 'mckenzie', knie_brust: 'kneechest',
   monster_walk: 'monster', hueft_abd: 'hipabd', fire_hydrant: 'hydrant', bein_gestreckt: 'slr', fersengleiten: 'heelslide', knie_strecken: 'kneeext', step_down: 'stepdown', einbeinstand: 'balance', waden_exz: 'calfecc', knie_wand: 'kneewall' });
 BY_PAT.physio = 'stand';
+// ---------- Varianten (einbeinig, ohne Gewicht, mit Band/Hantel, erleichtert/erschwert) ----------
+// ['db', Achse, 1] = nur eine Kurzhantel in der vorderen Hand.
+const THRUST = { s: [30, 70], h: [52, 84], ha: [52, 80, 0.2], f: [70, 90] }, BOX_T = ['box', 12, 72, 20], BRIDGE = { s: [24, 86], ha: [44, 88], h: [50, 86], f: [68, 90] };
+Object.assign(MOVES, {
+  hipthrustkg: { a: THRUST, b: { h: [54, 70], ha: [54, 66, 0.2] }, p: [FLOOR, BOX_T] },
+  hipthrust1: { a: { ...THRUST, f2: [88, 80] }, b: { h: [54, 70], ha: [54, 66, 0.2], f2: [92, 68] }, p: [FLOOR, BOX_T] },
+  hipthrustdb: { a: { ...THRUST, ha: [52, 80, 0.07] }, b: { h: [54, 70], ha: [54, 66, 0.07] }, p: [FLOOR, BOX_T, ['db', 'x', 1]] },
+  bridgedb: { a: { ...BRIDGE, ha: [50, 82, 0.07] }, b: { h: [50, 70], ha: [50, 67, 0.07] }, p: [FLOOR, ['db', 'x', 1]] },
+  bridgehi: { a: { s: [24, 86], ha: [44, 88], h: [50, 84], f: [74, 70] }, b: { h: [52, 65] }, p: [FLOOR, ['box', 66, 70, 22]] },
+  squatdb: { a: { ...STAND, ha: [52, 55, 0.24] }, b: { h: [38, 76], s: [50, 53], ha: [52, 78, 0.24] }, p: [FLOOR, ['db', 'z']] },
+  squatband: { a: { ...STAND, ha: [57, 31, 0.28] }, b: { h: [38, 76], s: [50, 53], ha: [56, 54, 0.28] }, p: [FLOOR, ['band']] },
+  sumosq: { a: { ...STAND, ha: [60, 40, 0.06], f: [50, 90, 0.3] }, b: { h: [43, 75], s: [50, 50], ha: [62, 54, 0.06] }, p: [FLOOR], view: 'front' },
+  sumokb: { a: { ...STAND, ha: [52, 55, 0.04], f: [50, 90, 0.3] }, b: { h: [43, 75], s: [50, 50], ha: [51, 74, 0.04] }, p: [FLOOR, ['kb', 1]], view: 'front' },
+  revlunge: { a: { ...STAND, f: [52, 90], f2: [49, 90] }, b: { h: [37, 70], s: [39, 44], ha: [42, 69], f: [52, 90], f2: [15, 90] }, p: [FLOOR] },
+  stepupdb: { a: { h: [52, 56], s: [54, 30], ha: [55, 55, 0.24], f: [62, 72], f2: [46, 90] }, b: { h: [62, 38], s: [62, 12], ha: [63, 37, 0.24], f: [62, 72], f2: [60, 72] }, p: [FLOOR, ['box', 54, 72, 22], ['db', 'z']], an: 'h' },
+  calf1: { a: { ...STAND, ha2: [53, 55], f2: [38, 78] }, b: { h: [50, 52], s: [50, 26], ha: [53, 51], ha2: [53, 51], f: [50, 87], f2: [38, 74] }, p: [FLOOR, ['box', 40, 90, 20]] },
+  hinge1db: { a: { ...STAND, f2: [48, 90], ha: [53, 55, 0.12] }, b: { s: [75, 52], ha: [72, 78, 0.12], f2: [17, 52] }, p: [FLOOR, ['db', 'z', 1]] },
+  hingeband: { a: { ...STAND, ha: [54, 56, 0.2] }, b: { h: [44, 58], s: [67, 46], ha: [64, 72, 0.2] }, p: [FLOOR, ['band']] },
+  ohpband: { a: { ...STAND, ha: [53, 29, 0.32] }, b: { ha: [50, 5, 0.26] }, p: [FLOOR, ['band']], view: 'front' },
+  ohpdb1: { a: { ...STAND, ha: [53, 29, 0.32], ha2: [52, 55, 0.22] }, b: { ha: [50, 5, 0.24] }, p: [FLOOR, ['db', 'z', 1]], view: 'front' },
+  curlalt: { a: { ...STAND, ha: [54, 56, 0.22], ha2: [59, 37, 0.22] }, b: { ha: [59, 37, 0.22], ha2: [54, 56, 0.22] }, p: [FLOOR, ['db']] },
+  pushdownband: { a: { ...STAND, s: [52, 30], ha: [61, 38, 0.1] }, b: { ha: [57, 55, 0.1] }, p: [FLOOR, ['bandx', 66, 2, 0.1]] },
+  facepullband: { a: { ...STAND, ha: [75, 33, 0.1] }, b: { ha: [57, 27, 0.36] }, p: [FLOOR, ['bandx', 100, 28, 0.1]] },
+  benchdiphi: { a: { ha: [40, 64], s: [40, 38], h: [46, 66], f: [82, 70] }, b: { s: [42, 52], h: [47, 80] }, p: [FLOOR, ['box', 18, 64, 26], ['box', 74, 70, 18]] },
+  benchdipknee: { a: { ha: [40, 64], s: [40, 38], h: [46, 66], f: [64, 90] }, b: { s: [42, 52], h: [47, 80] }, p: [FLOOR, ['box', 18, 64, 26]] },
+  tricepoh1: { a: { ...STAND, ha: [40, 20, 0.08], ha2: [52, 55, 0.22] }, b: { ha: [50, 5, 0.08] }, p: [FLOOR, ['db', 'z', 1]] },
+  plankhigh: { a: PUSH, b: { h: [44, 73] }, p: [FLOOR], hold: 1 },
+  plankleg: { a: { h: [44, 78], s: [70, 74], ha: [82, 88], f: [14, 90], f2: [14, 90] }, b: { f2: [8, 71] }, p: [FLOOR], an: 'ha', dur: 2.6 },
+  twistdb: { a: { h: [48, 86], s: [36, 62], ha: [56, 66, 0.03], f: [72, 78], tw: 38 }, b: { tw: -38 }, p: [FLOOR, ['db', 'z', 1]], lin: 1, dur: 1.8, an: 'h' },
+});
+Object.assign(BY_ID, {
+  hip_thrust_kg: 'hipthrustkg', hip_thrust_1: 'hipthrust1', hip_thrust_kh: 'hipthrustdb', glute_bridge_kh: 'bridgedb', glute_bridge_hoch: 'bridgehi',
+  kniebeuge_kh: 'squatdb', band_kniebeuge: 'squatband', sumo_kniebeuge: 'sumosq', kb_sumo: 'sumokb', rueck_ausfall: 'revlunge', step_up_kh: 'stepupdb',
+  wadenheben_1: 'calf1', einbein_rdl_kh: 'hinge1db', band_rdl: 'hingeband', band_schulterdruecken: 'ohpband', kh_schulter_1: 'ohpdb1', kh_curl_wechsel: 'curlalt',
+  band_trizeps: 'pushdownband', band_face_pull: 'facepullband', erhoehte_bank_dips: 'benchdiphi', knie_bank_dips: 'benchdipknee', kh_trizeps_1: 'tricepoh1',
+  kh_rudern_beid: 'bentrowdb', plank_hoch: 'plankhigh', plank_bein: 'plankleg', russian_twist_kh: 'twistdb',
+});
 // Eigene Animation aus dem Baukasten (e.anim): eine Arbeitskopie, damit Zwischenwerte der 3D-Figur nicht mitgespeichert werden.
 let OWN = new WeakMap();
 export const ownReset = () => { OWN = new WeakMap(); };
 const okPt = (p) => Array.isArray(p) && p.length >= 2 && p.every((x) => Number.isFinite(x));
 export const validAnim = (m) => !!(m && m.a && m.b && Array.isArray(m.p) && ['h', 's', 'ha', 'f'].every((k) => okPt(m.a[k])) && Object.values(m.b).every((v) => typeof v === 'number' || okPt(v)));
 const own = (m) => { let c = OWN.get(m); if (!c) { c = JSON.parse(JSON.stringify(m)); OWN.set(m, c); } return c; };
+export const moveKeyOf = (e) => (e.mv && MOVES[e.mv] ? e.mv : [BY_ID[e.id], BY_PAT[e.p], BY_MUS[e.m]].find((k) => k && MOVES[k]) || 'stand');
 export const moveOf = (e) => (e.anim && validAnim(e.anim) ? own(e.anim) : null) || MOVES[e.mv] || MOVES[BY_ID[e.id] || BY_PAT[e.p] || BY_MUS[e.m] || 'stand'];
 /** Bewegung aus der Bibliothek (Vorlage für den Baukasten) und alle Namen dafür. */
 export const moveByKey = (k) => MOVES[k];
