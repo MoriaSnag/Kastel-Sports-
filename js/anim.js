@@ -315,6 +315,36 @@ Object.assign(BY_ID, {
   band_trizeps: 'pushdownband', band_face_pull: 'facepullband', erhoehte_bank_dips: 'benchdiphi', knie_bank_dips: 'benchdipknee', kh_trizeps_1: 'tricepoh1',
   kh_rudern_beid: 'bentrowdb', plank_hoch: 'plankhigh', plank_bein: 'plankleg', russian_twist_kh: 'twistdb',
 });
+// ---------- Mobility Beine & Hüfte ----------
+// ed: 1 = Punkte sind echte Positionen (wie im Baukasten), Knie-Richtpunkte k/k2 [x, y, seitlich m] – für Haltungen mit nach außen gedrehter Hüfte.
+const FLAT = { h: [50, 86], s: [24, 86] };
+Object.assign(MOVES, {
+  m9090: { ed: 1, a: { h: [46, 86], s: [50, 60], ha: [58, 84, 0.24], ha2: [62, 84, 0.02], f: [64, 88, -0.02], k: [56, 88, 0.36], f2: [30, 88, 0.45], k2: [44, 88, 0.42] }, b: { s: [58, 64], ha: [64, 85, 0.22], ha2: [67, 86, 0.0] }, p: [FLOOR], hold: 1, dur: 4, cam: 95 },
+  m9090sw: { ed: 1, a: { h: [46, 86], s: [38, 62], ha: [30, 88, 0.22], ha2: [30, 88, 0.22], f: [64, 88, 0.3], f2: [64, 88, 0.3], k: [56, 87, 0.44], k2: [56, 80, -0.06] }, b: { k: [56, 80, -0.06], k2: [56, 87, 0.44] }, p: [FLOOR], dur: 3.4 },
+  frog: { ed: 1, a: { h: [42, 79], s: [64, 79], ha: [74, 88, 0.14], ha2: [74, 88, 0.14], f: [30, 88, 0.52], f2: [30, 88, 0.52], k: [43, 88, 0.55], k2: [43, 88, 0.55] }, b: { h: [35, 81], s: [57, 80] }, p: [FLOOR], hold: 1, dur: 4, cam: 100 },
+  sideadd: { ed: 1, a: { h: [50, 68], s: [54, 43], ha: [62, 60, 0.05], ha2: [62, 60, 0.05], f: [52, 88, 0.22], k: [62, 70, 0.3], f2: [50, 88, 0.8] }, b: { h: [48, 73], s: [55, 48], ha: [62, 64, 0.05], ha2: [62, 64, 0.05] }, p: [FLOOR], hold: 1, dur: 4, view: 'front' },
+  hamstand: { ed: 1, a: { h: [50, 52], s: [51, 31], ha: [62, 55, 0.12], ha2: [62, 55, 0.12], f: [50, 88, 0.1], f2: [81, 65, 0.1], k2: [66, 56, 0.1] }, b: { h: [48, 52], s: [64, 37], ha: [72, 60, 0.12], ha2: [72, 60, 0.12] }, p: [FLOOR, ['box', 76, 68, 14]], hold: 1, dur: 4 },
+  supham: { a: { ...FLAT, ha: [58, 66], ha2: [58, 66], f: [62, 56], f2: [84, 89] }, b: { ha: [55, 64], ha2: [55, 64], f: [56, 55] }, p: [FLOOR], an: 'h', hold: 1, dur: 4 },
+  anklekn: { a: { h: [46, 74], s: [47, 48], ha: [62, 72], ha2: [62, 72], f: [62, 90], f2: [24, 88], k2: [34, 90] }, b: { h: [52, 75], s: [54, 49], ha: [70, 72], ha2: [70, 72] }, p: [FLOOR], an: 'f', c2: null, dur: 2.6 },
+  couch: { a: { h: [46, 70], s: [50, 45], ha: [64, 72], ha2: [64, 72], f: [64, 90], f2: [30, 58], k2: [32, 90] }, b: { h: [47, 71], s: [46, 44] }, p: [FLOOR, ['wall', 28]], an: 'f', c2: null, hold: 1, dur: 4 },
+  hipcirc: { a: { ...STAND, h: [55, 57], s: [48, 31], ha: [48, 52, 0.22] }, b: { h: [45, 57], s: [52, 31] }, p: [FLOOR], an: 'f', cam: 45, dur: 2.4 },
+  legswing: { a: { ...STAND, ha: [70, 40], ha2: [53, 55], f2: [72, 70] }, b: { f2: [30, 74] }, p: [FLOOR, ['wall', 80]], an: 'f', c2: null, cam: -40, dur: 1.6 },
+  legswing2: { a: { ...STAND, ha: [70, 36, 0.24], ha2: [70, 36, 0.24], f2: [56, 82, 0.5] }, b: { f2: [58, 82, -0.25] }, p: [FLOOR, ['wall', 76]], an: 'f', c2: null, cam: -70, dur: 1.6 },
+  lizard: { ed: 1, a: { h: [44, 78], s: [64, 80], ha: [70, 88, 0.1], ha2: [70, 88, 0.1], f: [68, 88, 0.3], k: [60, 70, 0.32], f2: [14, 88, 0.12], k2: [30, 90, 0.1] }, b: { h: [44, 80], s: [64, 83] }, p: [FLOOR], hold: 1, dur: 4 },
+  kneepend: { ed: 1, a: { ...FLAT, ha: [26, 88, 0.7], ha2: [26, 88, 0.7], f: [66, 88, 0.3], f2: [66, 88, 0.3], k: [58, 76, 0.5], k2: [58, 66, 0.0] }, b: { k: [58, 66, 0.0], k2: [58, 76, 0.5] }, p: [FLOOR], dur: 3.4 },
+  happybaby: { ed: 1, a: { ...FLAT, ha: [37, 67, 0.3], ha2: [37, 67, 0.3], f: [37, 66, 0.3], f2: [37, 66, 0.3], k: [40, 78, 0.32], k2: [40, 78, 0.32] }, b: { ha: [36, 65, 0.34], ha2: [36, 65, 0.34], f: [36, 64, 0.34], f2: [36, 64, 0.34] }, p: [FLOOR], hold: 1, dur: 4, cam: 90 },
+  gate: { ed: 1, a: { h: [50, 52], s: [50, 31], ha: [51, 50, 0.22], ha2: [51, 50, 0.22], f: [50, 88, 0.1], f2: [66, 70, 0.1], k2: [66, 52, 0.12] }, b: { f2: [52, 70, 0.5], k2: [52, 52, 0.5] }, p: [FLOOR], cam: 55, dur: 3 },
+  calfstep: { a: { h: [50, 38], s: [50, 12], ha: [53, 37], f: [50, 72] }, b: { h: [50, 40], s: [50, 14], ha: [53, 39], f: [50, 74] }, p: [FLOOR, ['box', 52, 72, 22]], an: 'f', c2: null, hold: 1, dur: 4 },
+  shinst: { ed: 1, a: { h: [20, 82], s: [17, 61], ha: [12, 85, 0.2], ha2: [12, 85, 0.2], f: [18, 88, 0.1], k: [38, 89, 0.12] }, b: { h: [20, 80], s: [15, 60] }, p: [FLOOR], hold: 1, dur: 4 },
+  sqstand: { ed: 1, a: { h: [45, 53], s: [58, 76], ha: [56, 86, 0.12], ha2: [56, 86, 0.12], f: [50, 88, 0.13], f2: [50, 88, 0.13], k: [56, 70, 0.14], k2: [56, 70, 0.14] }, b: { h: [40, 80], s: [50, 56], k: [62, 64, 0.2], k2: [62, 64, 0.2] }, p: [FLOOR], dur: 3.4 },
+});
+// Baukasten erwartet bei ed-Bewegungen vollständige Haltungen in a und b.
+for (const m of Object.values(MOVES)) if (m.ed) m.b = { ...m.a, ...m.b };
+Object.assign(BY_ID, {
+  hueft_9090: 'm9090', hueft_9090_wechsel: 'm9090sw', frosch: 'frog', seit_adduktor: 'sideadd', beinb_stehend: 'hamstand', beinb_liegend: 'supham', sprunggelenk_kniend: 'anklekn',
+  couch_stretch: 'couch', hueft_kreisen: 'hipcirc', bein_schwingen: 'legswing', bein_schwingen_seit: 'legswing2', eidechse: 'lizard', knie_pendeln: 'kneepend', happy_baby: 'happybaby',
+  hueft_tor: 'gate', wade_stufe: 'calfstep', schienbein: 'shinst', hocke_strecken: 'sqstand',
+});
 // Eigene Animation aus dem Baukasten (e.anim): eine Arbeitskopie, damit Zwischenwerte der 3D-Figur nicht mitgespeichert werden.
 let OWN = new WeakMap();
 export const ownReset = () => { OWN = new WeakMap(); };
@@ -360,6 +390,14 @@ Object.assign(WORDS, {
   physER: 'Außenrotation außenrotation schulter rotation band ellbogen außen', physIR: 'Innenrotation innenrotation schulter rotation band innen', physER90: 'Außenrotation_90° außenrotation 90 schulterhöhe band', wallangel: 'Wand-Engel wandengel wallslide wand arme gleiten', yraise: 'Y-Heben bauchlage arme heben schulterblatt', pendel: 'Pendelübung pendel codman arm hängen kreisen', pushplus: 'Liegestütz-Plus serratus schulterblatt plus',
   chintuck: 'Kinn_einziehen kinn chintuck doppelkinn nacken', necktilt: 'Nackendehnung nacken seitlich neigen ohr', neckturn: 'Kopf_drehen kopf nacken drehen rotation', bwsrot: 'BWS-Rotation brustwirbelsäule rotation drehen sitzen oberkörper', birddog: 'Bird_Dog birddog vierfüßler arm bein strecken', pelvtilt: 'Beckenkippen becken kippen rückenlage', mckenzie: 'McKenzie bauchlage rücken strecken hochdrücken', kneechest: 'Knie_zur_Brust knie brust rückenlage ziehen',
   monster: 'Miniband monsterwalk seitgehen band seitlich gehen', hipabd: 'Hüftabduktion abduktion bein seitlich heben stehen', hydrant: 'Fire_Hydrant hydrant vierfüßler knie seitlich', slr: 'Beinheben_gestreckt gestreckt bein heben knie liegen', heelslide: 'Fersengleiten ferse gleiten knie beugen', kneeext: 'Kniestrecken knie strecken sitzen stuhl', stepdown: 'Step-down stufe abstieg absenken', balance: 'Einbeinstand einbeinig balance gleichgewicht stehen', calfecc: 'Wadenabsenken exzentrisch achilles ferse stufe', kneewall: 'Knie-zur-Wand sprunggelenk knie wand dorsalflexion',
+});
+// Mobility Beine & Hüfte
+Object.assign(WORDS, {
+  m9090: '90/90 9090 hüfte rotation sitzen dehnen', m9090sw: '90/90-Wechsel 9090 wechsel knie kippen sitzen hüfte', frog: 'Froschhaltung frosch frog adduktoren knie weit', sideadd: 'Adduktoren-Dehnung adduktoren seitlich breit dehnen innenseite',
+  hamstand: 'Beinbeuger_stehend beinbeuger ferse stufe stehen dehnen', supham: 'Beinbeuger_liegend beinbeuger rückenlage bein hoch dehnen', anklekn: 'Sprunggelenk_kniend sprunggelenk knöchel halbkniestand knie vor',
+  couch: 'Couch-Stretch couch sofa hüftbeuger oberschenkel kniend wand', hipcirc: 'Hüftkreisen hüfte becken kreisen', legswing: 'Beinschwingen bein schwingen pendeln vor zurück', legswing2: 'Beinschwingen_seitlich bein schwingen seitlich quer',
+  lizard: 'Eidechse lizard ausfallschritt tief hände boden', kneepend: 'Knie-Pendel knie pendeln rückenlage seite kippen', happybaby: 'Happy_Baby happybaby baby füße halten rückenlage', gate: 'Hüftöffner hüftöffner knie öffnen tor gate',
+  calfstep: 'Wadendehnung_Stufe wade stufe ferse senken', shinst: 'Schienbein-Dehnung schienbein fersensitz fußrücken', sqstand: 'Squat-to-Stand hocke stand zehen greifen',
 });
 const norm = (t) => (t || '').toLowerCase().replace(/[^a-zäöüß0-9]+/g, ' ').trim();
 // Wortstamm: Umlaute auflösen, Endungen wie -e/-en/-s abschneiden („Klimmzüge“ = „Klimmzug“, „Squats“ = „Squat“).
