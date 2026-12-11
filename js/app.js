@@ -7,7 +7,7 @@ import { figure, figInit, guess, moveName, moveOf, moveByKey } from './anim.js';
 import { initBody, setSex, bodyState, forget } from './body.js';
 import { mountEditor, fromMove } from './editor.js';
 
-const VERSION = '0.3.0';
+const VERSION = '0.4.2';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -242,7 +242,7 @@ function newExSheet() {
     <h3>Animation</h3><p class="hint" id="nx_hint">Gib Name oder Beschreibung ein und tippe dann auf „Animation erstellen“.</p>
     <div class="row"><button class="btn ghost" data-a="nxmake" id="nx_make">✦ Animation erstellen</button><button class="btn ghost" data-a="nxedit" id="nx_edit">✎ Figur selbst einstellen</button></div>
     <div id="nx_prev"></div><div id="nx_ed"></div>
-    <button class="btn big" data-a="saveex">Speichern</button>`);
+    <button class="btn big" data-a="saveex">Speichern</button><p class="hint">Kastel Sports ${VERSION}</p>`);
   U.neu = { id: '_neu', n: '', m: 'chest', p: 'custom', mv: null, pick: 0, made: 0 }; U.ned = null;
 }
 const nxText = () => ($('#nx_n').value + ' ' + $('#nx_h').value).trim();
@@ -409,7 +409,7 @@ const A = {
   },
   edanim: (d) => {
     const e = X(d.id); U.ed = { id: '_ed', m: e.m, anim: fromMove(moveOf(e)) };
-    openSheet(`<h2>Animation: ${esc(e.n)}</h2><div id="ed_host"></div><button class="btn big" data-a="edsave" data-id="${e.id}">Animation speichern</button><button class="btn ghost" data-a="ex" data-id="${e.id}">Abbrechen</button>`);
+    openSheet(`<h2>Animation: ${esc(e.n)}</h2><div id="ed_host"></div><button class="btn big" data-a="edsave" data-id="${e.id}">Animation speichern</button><button class="btn ghost" data-a="ex" data-id="${e.id}">Abbrechen</button><p class="hint">Kastel Sports ${VERSION}</p>`);
     mountEditor($('#ed_host'), U.ed.anim, (a) => { U.ed.anim = a; }, media(U.ed, 'anim'));
   },
   edsave: (d) => { const e = BY[d.id]; if (!e || !U.ed) return; e.anim = U.ed.anim; delete e.mv; U.ed = null; save(); forget(e.id); render(); exSheet(e.id); toast('Animation gespeichert'); },

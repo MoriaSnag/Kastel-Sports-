@@ -67,6 +67,13 @@ const out = process.argv[2];
   await tap('[data-ed=pose][data-v=a]'); ok(await p.evaluate(() => document.querySelector('[data-ed=v2].on').dataset.v === 'front'), 'Bearbeitungsfigur dreht nicht mit');
   const l0 = await p.evaluate(() => FW.U().neu.anim.a.ha[2] ?? 0.19); await drag('ha', 30, 0);
   ok(await p.evaluate((l) => FW.U().neu.anim.a.ha[2] > l + 0.1, l0), 'Hand von vorne nicht nach außen gezogen');
+  // Arme einzeln: von vorne die zweite Hand ziehen macht sie eigenständig, die erste bleibt
+  const h1 = await p.evaluate(() => JSON.stringify(FW.U().neu.anim.a.ha)); await drag('ha2', -25, -20);
+  ok(await p.evaluate((h) => { const a = FW.U().neu.anim.a; return a.ha2 && a.e2 && JSON.stringify(a.ha) === h && a.ha2[2] > 0.3; }, h1), 'zweiter Arm nicht einzeln');
+  // Ellbogen ziehen dreht den Arm (Seitenansicht), Knie von vorne nach außen
+  await tap('[data-ed=v2][data-v=side]'); const e0 = await p.evaluate(() => FW.U().neu.anim.a.ha.slice()); await drag('e', 0, -25);
+  ok(await p.evaluate((h) => Math.hypot(FW.U().neu.anim.a.ha[0] - h[0], FW.U().neu.anim.a.ha[1] - h[1]) > 5, e0), 'Ellbogen dreht den Arm nicht');
+  await tap('[data-ed=v2][data-v=front]'); await drag('k', 20, 0); ok(await p.evaluate(() => FW.U().neu.anim.a.k[2] > 0.15), 'Knie nicht nach außen');
   await tap('[data-ed=v2][data-v=top]'); await drag('ha', 0, -15); ok(await p.evaluate(() => (FW.U().neu.anim.a.ha[2] || 0) > 0.2), 'Seitenabstand in Draufsicht verloren'); await shot('20-baukasten');
   await tap('[data-a=saveex]'); ok(await p.evaluate(() => { const e = FW.S().custom[1]; return e && e.anim && e.anim.p.some((x) => x[0] === 'band'); }), 'eigene Animation nicht gespeichert');
   ok(await p.evaluate(() => !JSON.stringify(FW.S()).includes('"_p"')), 'Arbeitsdaten im Speicher');
