@@ -2,13 +2,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EXERCISES } from '../js/exercises.js';
-import { GOALS, SKILLS, EQ_SETS, MUS, EQ, generate, defItem, restFor, REST } from '../js/plans.js';
+import { GOALS, SKILLS, EQ_SETS, MUS, MUSF, EQ, generate, musclesOf, overlap, inGroup, defItem, restFor, REST } from '../js/plans.js';
 import { kcal, metric, trend, bmr, tdee } from '../js/stats.js';
 
 const by = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 test('Übungsdaten sind vollständig', () => {
   for (const e of EXERCISES) { assert.ok(MUS[e.m], e.id + ' Muskel'); assert.ok(EQ[e.e], e.id + ' Gerät'); assert.ok(e.n && e.h && e.l >= 1 && e.l <= 3, e.id); }
   for (const s of Object.values(SKILLS)) for (const id of s.chain) assert.ok(by[id], 'Skill-Stufe ' + id);
+});
+test('Jede Übung hat feine Muskeln (primär/sekundär), alte Daten fallen auf die Gruppe zurück', () => {
+  for (const [k, [n, g]] of Object.entries(MUSF)) assert.ok(n && MUS[g], 'Muskel ' + k);
+  for (const e of EXERCISES) {
+    assert.ok(e.m1 && e.m1.length, e.id + ' ohne primäre Muskeln');
+    for (const k of [...e.m1, ...(e.m2 || [])]) assert.ok(MUSF[k], e.id + ' unbekannter Muskel ' + k);
+    assert.equal(new Set([...e.m1, ...(e.m2 || [])]).size, e.m1.length + (e.m2 || []).length, e.id + ' doppelt');
+  }
+  assert.deepEqual(musclesOf(by.seitheben).p, ['schulter_s']);
+  assert.deepEqual(musclesOf({ m: 'brust' }), { p: ['brust'], s: ['trizeps', 'schulter_v'] });
+  assert.deepEqual(musclesOf({ m: 'quad', m1: ['quad', 'gibtsnicht'] }).p, ['quad']);
+  assert.equal(overlap(by.bankdruecken, by.dips), 2);
+  assert.equal(overlap(by.bankdruecken, by.enge_liegestuetz), 1);
+  assert.equal(overlap(by.bankdruecken, by.wadenheben), 0);
+  assert.equal(overlap(by.klimmzug, by.kniebeuge), 0);
+  assert.ok(inGroup(by.kreuzheben, 'po') && inGroup(by.kreuzheben, 'ruecken_u') && !inGroup(by.kreuzheben, 'brust'));
 });
 test('jede Kombination liefert einen brauchbaren Plan', () => {
   let n = 0;

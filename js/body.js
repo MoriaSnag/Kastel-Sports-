@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { moveOf, joints, phase, L, _test, ownReset } from './anim.js';
+import { musclesOf } from './plans.js';
 
 const V3 = THREE.Vector3, Qn = THREE.Quaternion;
 const X = new V3(1, 0, 0), Y = new V3(0, 1, 0), Z = new V3(0, 0, 1);
@@ -11,11 +12,15 @@ const W = 900, H = 600, TH = 200;
 const COL = { body: 0xdcd6cf, joint: 0x343947, hot: 0xff7a2f, steel: 0x8b94a8, dark: 0x3b4152, wood: 0x5a6074 };
 let B = null, find = null, cache = new Map(), az = 0, failed = false;
 
-// Welche Körperteile leuchten bei welchem Muskel? [Knochen-Muster, Seite: 1 vorn, -1 hinten, 0 beide]
+// Welche Körperteile leuchten bei welchem Muskel? [Knochen-Muster, Seite: 1 vorn, -1 hinten, 0 beide, Abstand zum Gelenk]
+// Feine Muskeln aus MUSF (plans.js); primäre leuchten kräftig, sekundäre schwächer.
 const HOT = {
-  brust: [[/^(spine_03|clavicle)/, 1]], lat: [[/^spine_0[23]/, -1]], ruecken: [[/^(spine_03|clavicle|neck)/, -1]], schulter: [[/^clavicle/, 0], [/^upperarm/, 0, 0.14]],
-  bizeps: [[/^upperarm/, 1]], trizeps: [[/^upperarm/, -1]], unterarm: [[/^(lowerarm|hand)/, 0]], bauch: [[/^(spine_0[12]|pelvis)/, 1]], ruecken_u: [[/^spine_0[12]/, -1]],
-  po: [[/^pelvis/, -1], [/^thigh/, -1, 0.16]], quad: [[/^thigh/, 1]], beinb: [[/^thigh/, -1]], waden: [[/^calf/, 0]], ganz: [],
+  brust: [[/^(spine_03|clavicle)/, 1]], brust_o: [[/^clavicle/, 1]], schulter_v: [[/^upperarm/, 1, 0.14]], schulter_s: [[/^clavicle/, 0], [/^upperarm/, 0, 0.12]], schulter_h: [[/^upperarm/, -1, 0.14]],
+  rotatoren: [[/^clavicle/, -1], [/^upperarm/, 0, 0.08]], serratus: [[/^spine_03/, 1, 0.12]], nacken: [[/^(neck|head)/, -1]], trapez: [[/^(neck|clavicle)/, -1]], ruecken_m: [[/^spine_03/, -1]],
+  lat: [[/^spine_0[23]/, -1]], ruecken_u: [[/^spine_0[12]/, -1]], bizeps: [[/^upperarm/, 1]], trizeps: [[/^upperarm/, -1]], unterarm: [[/^(lowerarm|hand)/, 0]],
+  bauch: [[/^(spine_0[12]|pelvis)/, 1]], bauch_s: [[/^spine_0[12]/, 1]], hueftb: [[/^pelvis/, 1], [/^thigh/, 1, 0.16]],
+  po: [[/^pelvis/, -1], [/^thigh/, -1, 0.16]], po_s: [[/^pelvis/, -1], [/^thigh/, 0, 0.1]], adduktoren: [[/^thigh/, 0, 0.3]], quad: [[/^thigh/, 1]], beinb: [[/^thigh/, -1]],
+  waden: [[/^calf/, -1]], schienbein: [[/^calf/, 1]],
 };
 
 function basis(d, n, out) {
@@ -250,33 +255,52 @@ function setMove(m) {
     m._fit = { c, r: Math.max(s.y * 0.5, Math.hypot(s.z, s.x * 0.6) * 0.5, 0.55) * 1.12 };
   }
 }
-function paint(mus) {
-  if (B.hot === mus) return; B.hot = mus;
-  const rules = HOT[mus] || [], base = new THREE.Color(COL.body), hot = new THREE.Color(COL.hot), c = new THREE.Color();
+function paint(e) {
+  const { p, s: sec } = musclesOf(e), key = p.join() + '|' + sec.join();
+  if (B.hot === key) return; B.hot = key;
+  const rl = (l, w) => l.flatMap((k) => (HOT[k] || []).map(([re, side, near]) => [re, side, near || 0, w])), rules = [...rl(p, 0.9), ...rl(sec, 0.4)];
+  const base = new THREE.Color(COL.body), hot = new THREE.Color(COL.hot), c = new THREE.Color();
   B.meshes.filter((m) => m.userData.body).forEach((m) => {
     const { dom, front, dist } = m.userData.v, col = m.geometry.attributes.color;
     for (let i = 0; i < dom.length; i++) {
       let k = 0;
-      for (const [re, side, near] of rules) if (re.test(dom[i]) && (near ? dist[i] < near : true)) k = Math.max(k, side ? Math.max(0, Math.min(1, front[i] * side * 2.2 + 0.35)) : 1);
-      c.copy(base).lerp(hot, k * 0.9); col.setXYZ(i, c.r, c.g, c.b);
+      for (const [re, side, near, w] of rules) if (re.test(dom[i]) && (near ? dist[i] < near : true)) k = Math.max(k, w * (side ? Math.max(0, Math.min(1, front[i] * side * 2.2 + 0.35)) : 1));
+      c.copy(base).lerp(hot, k); col.setXYZ(i, c.r, c.g, c.b);
     }
     col.needsUpdate = true;
   });
 }
 function shoot(e, t, w, h, turn, zoom = w === TH ? 0.74 : 1) {
-  const m = moveOf(e); setMove(m); paint(e.m);
+  const m = moveOf(e); setMove(m); paint(e);
   const hands = pose(m, t); m._p.dyn.forEach((f) => f(hands, t));
   const f = m._fit, a = ((m.cam ?? (m.view === 'front' ? 62 : m.view === 'back' ? -40 : 30)) + turn) * Math.PI / 180, el = 0.16, nx = Math.sign(B.rest['upperarm_' + B.near].p.x);
-  const asp = w / h, fov = B.cam.fov * Math.PI / 360, dist = f.r / Math.sin(fov) / Math.min(1, asp * 0.9) * zoom;
+  const asp = w / h, fov = B.cam.fov * Math.PI / 360, dist = f.r / Math.sin(fov) / Math.min(1, asp * 0.9) * (zoom === 'full' ? 1.4 : zoom);
   B.cam.aspect = asp; B.cam.updateProjectionMatrix();
-  // Ganze Figur (zoom > 1): Blickpunkt etwas tiefer, damit sie im runden Rahmen über der Satz-Anzeige steht.
-  const cy = f.c.y - (zoom > 1 ? f.r * 0.08 : 0);
-  B.cam.position.set(f.c.x + nx * Math.cos(el) * Math.cos(a) * dist, cy + Math.sin(el) * dist, f.c.z + B.fz * Math.cos(el) * Math.sin(a) * dist); B.cam.lookAt(f.c.x, cy, f.c.z);
+  B.cam.clearViewOffset();
+  B.cam.position.set(f.c.x + nx * Math.cos(el) * Math.cos(a) * dist, f.c.y + Math.sin(el) * dist, f.c.z + B.fz * Math.cos(el) * Math.sin(a) * dist); B.cam.lookAt(f.c);
   B.sun.position.set(f.c.x + nx * 2.2, f.c.y + 4.5, f.c.z + B.fz * 2.6); B.sun.target.position.copy(f.c);
   B.rim.position.set(f.c.x - nx * 3, f.c.y + 2, f.c.z - B.fz * 3); B.rim.target.position.copy(f.c);
   B.disc.scale.setScalar(Math.max(0.9, f.r * 1.05)); B.disc.position.set(f.c.x, -0.002, f.c.z);
   B.renderer.setViewport(0, H - h, w, h); B.renderer.setScissor(0, H - h, w, h); B.renderer.setScissorTest(true);
+  if (zoom === 'full') centerIn(w, h);
   B.renderer.render(B.scene, B.cam);
+}
+/** Rundes Vorschaubild: erst weit gefasst und ohne Boden malen, die Pixel von Figur und Gerät suchen, dann den Bildausschnitt
+ *  so legen, dass ihre Mitte in der Bildmitte liegt und alles in den Kreis passt (Radius 0.88 des Rahmens). */
+let scratch = null;
+function centerIn(w, h) {
+  const fl = B.floor.visible, dc = B.disc.visible; B.floor.visible = B.disc.visible = false;
+  B.renderer.render(B.scene, B.cam); B.floor.visible = fl; B.disc.visible = dc;
+  if (!scratch) scratch = document.createElement('canvas'); scratch.width = w; scratch.height = h;
+  const x = scratch.getContext('2d', { willReadFrequently: true }); x.clearRect(0, 0, w, h); x.drawImage(B.renderer.domElement, 0, 0, w, h, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data, pts = [];
+  let x0 = w, x1 = -1, y0 = h, y1 = -1;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (d[(j * w + i) * 4 + 3] > 40) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; pts.push(i, j); }
+  if (x1 < 0) return;
+  const cx = (x0 + x1 + 1) / 2, cy = (y0 + y1 + 1) / 2; let r = 4;
+  for (let k = 0; k < pts.length; k += 2) r = Math.max(r, Math.hypot(pts[k] + 0.5 - cx, pts[k + 1] + 0.5 - cy));
+  const s = r / (Math.min(w, h) / 2) / 0.88, sw = w * s, sh = h * s;
+  B.cam.setViewOffset(w, h, cx - sw / 2, cy - sh / 2, sw, sh);
 }
 function blit(cv, w, h) { const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(B.renderer.domElement, 0, 0, w, h, 0, 0, cv.width, cv.height); }
 
@@ -304,7 +328,7 @@ function paintAll(ts) {
     // data-full: ganze Figur samt Gerät mit Rand (für runde Rahmen), sonst knapp eingepasst.
     const full = 'full' in cv.dataset, key = full ? id + '#full' : id;
     let c = cache.get(key);
-    if (!c) { if (n++ >= 3) break; const m = moveOf(e); shoot(e, m.th ?? (m.hold ? 0.5 : 0.7), TH, TH, 0, full ? 1.16 : 0.74); c = document.createElement('canvas'); c.width = c.height = TH; c.getContext('2d').drawImage(B.renderer.domElement, 0, 0, TH, TH, 0, 0, TH, TH); cache.set(key, c); }
+    if (!c) { if (n++ >= 3) break; const m = moveOf(e); shoot(e, m.th ?? (m.hold ? 0.5 : 0.7), TH, TH, 0, full ? 'full' : 0.74); c = document.createElement('canvas'); c.width = c.height = TH; c.getContext('2d').drawImage(B.renderer.domElement, 0, 0, TH, TH, 0, 0, TH, TH); cache.set(key, c); }
     cv.getContext('2d').drawImage(c, 0, 0); done(cv);
   }
 }

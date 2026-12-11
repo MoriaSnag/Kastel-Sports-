@@ -1,6 +1,6 @@
 // Formwerk – Oberfläche. Seiten werden als HTML-Text gebaut, Klicks laufen über data-a.
 import { EXERCISES } from './exercises.js';
-import { MUS, EQ, CAT, ZONE, LVL, EQ_SETS, GOALS, SKILLS, generate, defItem, variantsOf, isUni } from './plans.js';
+import { MUS, MUSF, EQ, CAT, ZONE, LVL, EQ_SETS, GOALS, SKILLS, generate, defItem, variantsOf, isUni, musclesOf, inGroup, overlap } from './plans.js';
 import * as ST from './stats.js';
 import { S, load, save, exportCode, importCode, reset } from './store.js';
 import { figure, figInit, guess, moveName, moveOf, moveByKey, moveKeyOf } from './anim.js';
@@ -40,6 +40,10 @@ function media(e, cls = '', full = 0) {
   return `<div class="media fig ${cls}">${st.failed ? '' : `<canvas class="b3" data-ex="${e.id}" ${cls ? 'data-live' : ''}${full ? ' data-full' : ''} width="8" height="8"></canvas>`}${st.ready && !st.failed ? '' : figure(e, !!cls)}</div>`;
 }
 const chip = (t, c = '') => `<span class="chip ${c}">${esc(t)}</span>`;
+/** Feine Muskeln als Text, z. B. „Brust, Trizeps“ (primär). */
+const musText = (e, n = 2) => { const l = musclesOf(e).p; return l.length ? l.slice(0, n).map((k) => MUSF[k][0]).join(', ') + (l.length > n ? ' …' : '') : MUS[e.m]; };
+/** Muskel-Block im Übungsblatt: primär hervorgehoben, sekundär schlicht. */
+const musBlock = (e) => { const { p, s } = musclesOf(e); return `<h3>Muskeln</h3><div class="chips mus">${p.map((k) => chip(MUSF[k][0], 'on')).join('')}${s.map((k) => chip(MUSF[k][0])).join('')}</div><p class="hint" style="text-align:left;margin-top:-4px">Farbig = Hauptarbeit, grau = arbeitet mit.</p>`; };
 const tags = (e) => chip(CAT[e.c], 'c-' + e.c) + (e.z && !MUS[e.m].startsWith(ZONE[e.z]) ? chip(ZONE[e.z]) : '') + chip(MUS[e.m]) + chip(EQ[e.e]) + chip(LVL[e.l]) + chip(e.t ? 'auf Zeit' : 'Wiederholungen');
 
 // ---------- Ton ----------
@@ -152,8 +156,8 @@ PAGES.plan = () => {
 const fold = (t) => String(t || '').toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss').normalize('NFD').replace(/[^a-z0-9]/g, '');
 const libList = () => {
   const f = U.f, q = fold(f.q);
-  const l = all().filter((e) => (!f.c || e.c === f.c) && (!f.m || e.m === f.m) && (!f.e || e.e === f.e) && (!q || fold(e.n + ' ' + (e.d || '')).includes(q)));
-  return `<p class="hint">${l.length} Übungen</p>` + l.map((e) => `<button class="ex" data-a="ex" data-id="${e.id}">${media(e)}<span><b>${esc(e.n)}</b><small>${MUS[e.m]} · ${EQ[e.e]} · ${LVL[e.l]}${e.mod ? ' · angepasst' : e.own ? ' · eigene' : ''}</small></span><i>${e.t ? '⏱' : ''}</i></button>`).join('');
+  const l = all().filter((e) => (!f.c || e.c === f.c) && (!f.m || inGroup(e, f.m)) && (!f.e || e.e === f.e) && (!q || fold(e.n + ' ' + (e.d || '')).includes(q)));
+  return `<p class="hint">${l.length} Übungen</p>` + l.map((e) => `<button class="ex" data-a="ex" data-id="${e.id}">${media(e)}<span><b>${esc(e.n)}</b><small>${esc(musText(e))} · ${EQ[e.e]} · ${LVL[e.l]}${e.mod ? ' · angepasst' : e.own ? ' · eigene' : ''}</small></span><i>${e.t ? '⏱' : ''}</i></button>`).join('');
 };
 PAGES.lib = () => {
   const f = U.f, pk = U.arg.pick, sel = (k, o, all) => `<select data-c="filter" data-k="${k}"><option value="">${all}</option>${Object.entries(o).map(([v, n]) => `<option value="${v}" ${f[k] === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
@@ -235,7 +239,7 @@ function closeSheet() { sheet.className = ''; sheet.innerHTML = ''; }
 function openSheet(html) { const was = sheet.className; sheet.innerHTML = `<div class="sh"><button class="ic close" data-a="close">✕</button>${html}</div>`; sheet.className = was ? 'on still' : 'on'; paintNow(); }
 function exSheet(id) {
   const e = X(id), se = ST.series(S.log, id, BY), pk = U.page === 'lib' && U.arg.pick;
-  openSheet(`${media(e, 'anim')}<h2>${esc(e.n)}</h2>${e.d && !e.own ? `<p class="hint" style="text-align:left;margin-top:-4px">Deutsch: ${esc(e.d)}</p>` : ''}<div class="chips">${tags(e)}</div><p>${esc(e.h || '')}</p>
+  openSheet(`${media(e, 'anim')}<h2>${esc(e.n)}</h2>${e.d && !e.own ? `<p class="hint" style="text-align:left;margin-top:-4px">Deutsch: ${esc(e.d)}</p>` : ''}<div class="chips">${tags(e)}</div><p>${esc(e.h || '')}</p>${musBlock(e)}
     ${se.length ? `<h3>Deine Entwicklung</h3>${chart(se)}` : ''}
     ${pk ? `<button class="btn big" data-a="pickex" data-id="${id}">Zum Plan hinzufügen</button>` : ''}
     ${varList(id, (v) => `data-a="ex" data-id="${v}"`)}
@@ -263,7 +267,8 @@ function newExSheet(src) {
   openSheet(`<h2>${e ? 'Übung anpassen' : 'Eigene Übung'}</h2>${e && !e.own ? `<p class="hint">Deine Änderungen gelten überall in der App. Das Original kannst du jederzeit mit „Original wiederherstellen“ zurückholen.</p>` : ''}
     <label class="fld">Name<input id="nx_n" placeholder="z. B. Sandsack-Kniebeuge" value="${e ? esc(e.n) : ''}"></label>
     <div class="row"><label class="fld">Bereich${sel('nx_c', CAT, e && e.c)}</label><label class="fld">Art${sel('nx_t', { 0: 'Wiederholungen', 1: 'auf Zeit' }, e && e.t)}</label></div>
-    <div class="row"><label class="fld">Muskel${sel('nx_m', MUS, e && e.m)}</label><label class="fld">Gerät${sel('nx_e', EQ, e && e.e)}</label></div>
+    <div class="row"><label class="fld">Muskelgruppe${sel('nx_m', MUS, e && e.m)}</label><label class="fld">Gerät${sel('nx_e', EQ, e && e.e)}</label></div>
+    <p class="hint" style="text-align:left">Beanspruchte Muskeln: einmal tippen = Hauptarbeit, zweimal = arbeitet mit, dreimal = aus.</p><div class="chips mus" id="nx_mu"></div>
     <div class="row"><label class="fld">Stufe${sel('nx_l', { 1: LVL[1], 2: LVL[2], 3: LVL[3] }, e && e.l)}</label><label class="fld">Seiten${sel('nx_u', { 0: 'beidseitig', 1: 'links + rechts getrennt' }, e ? (isUni(e) ? 1 : 0) : 0)}</label></div>
     <label class="fld">${e ? 'Beschreibung' : 'Beschreibe die Bewegung'}<textarea id="nx_h" data-c="nxd" placeholder="z. B. Sandsack vor der Brust halten und tief in die Hocke gehen">${e ? esc(e.h || '') : ''}</textarea></label>
     <h3>Animation</h3><p class="hint" id="nx_hint">${e ? (e.anim ? 'Diese Übung hat eine selbst eingestellte Figur. Mit „Figur selbst einstellen“ kannst du sie ändern.' : 'So sieht die Bewegung gerade aus. Du kannst eine andere vorschlagen lassen oder die Figur selbst einstellen.') : 'Gib Name oder Beschreibung ein und tippe dann auf „Animation erstellen“.'}</p>
@@ -271,8 +276,15 @@ function newExSheet(src) {
     <div id="nx_prev"></div><div id="nx_ed"></div>
     <button class="btn big" data-a="saveex">Speichern</button>${e ? `<button class="btn ghost" data-a="ex" data-id="${e.id}">Abbrechen</button>` : ''}<p class="hint">Kastel Sports ${VERSION}</p>`);
   U.neu = e ? { id: '_neu', n: e.n, m: e.m, p: e.p, mv: moveKeyOf(e), mv0: e.mv, pick: 0, made: 0, anim: e.anim ? JSON.parse(JSON.stringify(e.anim)) : null, edit: e.id } : { id: '_neu', n: '', m: 'chest', p: 'custom', mv: null, pick: 0, made: 0 }; U.ned = null;
+  U.neu.muSet = !!(e && e.m1 && e.m1.length); nxMusFrom(e || { m: $('#nx_m').value });
   if (e) { forget('_neu'); $('#nx_prev').innerHTML = media(U.neu, 'anim'); }
 }
+/** Muskel-Chips aus einer Übung übernehmen (ohne eigene Auswahl folgen sie der Muskelgruppe). */
+function nxMusFrom(e) { const mu = musclesOf(e); U.neu.mu = { ...Object.fromEntries(mu.s.map((k) => [k, 2])), ...Object.fromEntries(mu.p.map((k) => [k, 1])) }; nxMus(); }
+/** Muskel-Chips im Formular zeichnen (1 = primär, 2 = sekundär). */
+function nxMus() { const mu = U.neu.mu; $('#nx_mu').innerHTML = Object.keys(MUSF).map((k) => `<button class="chip ${mu[k] === 1 ? 'on' : mu[k] === 2 ? 'sub' : ''}" data-a="nxmus" data-k="${k}">${esc(MUSF[k][0])}</button>`).join(''); }
+/** Gewählte Muskeln als { m1, m2 } – leer, wenn nichts gewählt ist (dann gilt die Muskelgruppe). */
+const nxMuOut = () => { if (!U.neu || !U.neu.muSet) return {}; const mu = U.neu.mu || {}, ks = Object.keys(MUSF), m1 = ks.filter((k) => mu[k] === 1), m2 = ks.filter((k) => mu[k] === 2); return m1.length ? { m1, m2 } : {}; };
 const nxText = () => ($('#nx_n').value + ' ' + $('#nx_h').value).trim();
 /** Bewegung beim Speichern: die gewählte, sonst die erkannte (falls Name oder Beschreibung etwas Passendes enthält). */
 const nxMove = () => { const n = U.neu; if (n && n.made) return n.mv; if (n && n.edit) return n.mv0; const g = guess(nxText(), { m: $('#nx_m').value }); return g[0].score >= 2 ? g[0].k : null; };
@@ -298,6 +310,9 @@ const isU = (it) => it.sets.some((x) => x.sd);
 const nSets = (it) => isU(it) ? Math.ceil(it.sets.length / 2) : it.sets.length;
 const nDone = (it) => { const d = it.sets.filter((x) => x.done).length; return isU(it) ? Math.floor(d / 2) : d; };
 const resting = () => { const c = cur(); return !!(c && c.rest && c.rest > Date.now()); };
+/** Gesperrt, solange die Pause läuft – außer die Übung beansprucht ganz andere Muskeln als die, nach der die Pause läuft
+ *  (overlap aus plans.js: 0 = weder Haupt- noch mitarbeitende Muskeln gemeinsam). */
+const blocked = (it) => { const c = cur(); return resting() && (!c.restEx || overlap(X(it.ex), X(c.restEx)) > 0); };
 function lastSets(id) { for (let i = S.log.length - 1; i >= 0; i--) { const it = S.log[i].items.find((x) => x.ex === id); if (it && it.sets.some((x) => x.done)) return it.sets.filter((x) => x.done); } return null; }
 function startWorkout() {
   const p = active(), di = p.next % p.days.length, d = p.days[di];
@@ -319,7 +334,7 @@ function logSet(v) {
   if (it.sets[k].sd === 'l' && nk >= 0 && it.sets[nk].sd === 'r') { c.rest = 0; seek(c.i); save(); render(); return toast('Jetzt die rechte Seite'); }
   const more = nk >= 0, nx = more ? c.i : nextOpen(c.i);
   if (nx < 0) { c.rest = 0; save(); return go('finish'); }
-  c.rest = it.rest ? Date.now() + it.rest * 1000 : 0; c.restAll = it.rest; c.beeped = 0;
+  c.rest = it.rest ? Date.now() + it.rest * 1000 : 0; c.restAll = it.rest; c.restEx = it.ex; c.beeped = 0;
   seek(nx); save();
   // Zurück zur Übersicht: nach jedem Satz (Supersätze), nach jeder fertigen Übung oder nie.
   const ov = S.profile.ov || 'ex';
@@ -329,7 +344,7 @@ PAGES.workout = () => {
   const c = cur(); if (!c) return PAGES.home();
   const it = c.items[c.i], e = X(it.ex), k = setIdx(it), l = lastSets(it.ex), n = c.items.length, done = it.sets.filter((x) => x.done), sd = k >= 0 && it.sets[k].sd;
   // Solange die Pause läuft, lässt sich kein neuer Satz eintragen. Ist sie vorbei, baut tick() die Seite neu auf.
-  const rs = resting(), lock = rs ? ' disabled' : '', wait = rs ? '<p class="wait">Erst die Pause ablaufen lassen – dann geht es weiter.</p>' : '';
+  const rs = blocked(it), lock = rs ? ' disabled' : '', wait = rs ? '<p class="wait">Erst die Pause ablaufen lassen – dann geht es weiter.</p>' : '';
   const stp = (key, v, step, unit) => `<div class="stp"><button data-a="stp" data-k="${key}" data-d="${-step}">−</button><label><input type="number" inputmode="decimal" value="${v}" data-c="win" data-k="${key}"><small>${unit}</small></label><button data-a="stp" data-k="${key}" data-d="${step}">＋</button></div>`;
   let body;
   if (it.skip) body = `<p class="ok skp">Übersprungen</p><button class="btn" data-a="wsk" data-i="${c.i}">Doch machen</button><button class="btn big" data-a="wnext">${nextOpen(c.i) < 0 ? 'Training abschließen' : 'Nächste Übung'}</button>`;
@@ -355,13 +370,15 @@ PAGES.wover = () => {
   const n = c.items.length, dn = c.items.filter((x) => !x.skip && setIdx(x) < 0).length, R = n > 10 ? 43 : 40, sz = n <= 6 ? 26 : n <= 9 ? 21 : n <= 12 ? 17 : 14;
   const sets = (x) => `${nDone(x)}/${nSets(x)}`;
   const left = (x) => { const d = nDone(x), o = nSets(x) - d; return `${d} von ${nSets(x)} Sätzen${isU(x) ? ' je Seite' : ''} · ${o ? o + ' übrig' : 'fertig ✓'}`; };
-  const fresh = c.items.every((x) => !x.sets.some((s) => s.done));
+  const fresh = c.items.every((x) => !x.sets.some((s) => s.done)), rs = resting();
+  // Mitte: während der Pause groß der Pausen-Timer, sonst Fortschritt und Weiter-Knopf.
+  const mid = rs ? `<div class="rc rp"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle id="restring" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg><span>Pause</span><b id="restc">${fmt((c.rest - Date.now()) / 1000)}</b><div><button data-a="rsub">−15</button><button data-a="radd">+15</button></div></div>`
+    : `<button class="rc" data-a="wback"><b>${dn}<small>/${n}</small></b><span>Übungen fertig</span><u>${fresh ? `Start mit ${c.i + 1} ▶` : setIdx(c.items[c.i]) >= 0 ? `Weiter mit ${c.i + 1} ▶` : 'Weiter ▶'}</u></button>`;
   const ov = S.profile.ov || 'ex', ovb = (k, t) => `<button class="${ov === k ? 'on' : ''}" data-a="wovm" data-k="${k}">${t}</button>`;
   return `<header class="hd w"><button class="ic" data-a="wback">‹</button><h1>${esc(c.name)}</h1><b id="wclock">${fmt((Date.now() - c.start) / 1000)}</b></header>
-    <div id="rest" class="rest" style="display:none"><div><small>Pause</small><b id="restt">0:00</b></div><div class="rbar"><i id="restbar"></i></div><button data-a="rsub">−15 s</button><button data-a="radd">+15 s</button></div>
     <div class="ring" style="--sz:${sz}%">${c.items.map((x, i) => { const a = (i / n) * Math.PI * 2 - Math.PI / 2; return `<button class="rn ${itState(x, i, c)}" style="left:${50 + Math.cos(a) * R}%;top:${50 + Math.sin(a) * R}%" data-a="wo" data-i="${i}">${media(X(x.ex), '', 1)}<i>${i + 1}</i><em>${x.skip ? '–' : sets(x)}</em></button>`; }).join('')}
-      <button class="rc" data-a="wback"><b>${dn}<small>/${n}</small></b><span>Übungen fertig</span><u>${fresh ? `Start mit ${c.i + 1} ▶` : setIdx(c.items[c.i]) >= 0 ? `Weiter mit ${c.i + 1} ▶` : 'Weiter ▶'}</u></button></div>
-    <p class="hint">Tippe eine Übung an, um direkt beim nächsten offenen Satz weiterzumachen. Mit ✎ änderst du Sätze, Wiederholungen, Gewicht und Pause, überspringst oder ziehst vor.</p>
+      ${mid}</div>
+    <p class="hint">Tippe eine Übung an: Dort startest du sie, änderst Sätze, Wiederholungen, Gewicht und Pause, überspringst oder ziehst vor. Während einer Pause lassen sich nur Übungen für andere Muskeln starten.</p>
     <p class="ovl">Zurück zur Übersicht nach …</p><div class="seg sm">${ovb('set', 'jedem Satz')}${ovb('ex', 'jeder Übung')}${ovb('no', 'nie')}</div>
     <p class="hint">${ov === 'set' ? 'Für Supersätze: nach jedem Satz hierher und die nächste Übung frei wählen, z. B. abwechselnd 1 und 2.' : ov === 'ex' ? 'Ist eine Übung fertig, wählst du hier, womit es weitergeht.' : 'Das Training läuft der Reihe nach durch.'}</p>
     <ol class="olist">${c.items.map((x, i) => `<li class="${itState(x, i, c)}"><div data-a="wo" data-i="${i}"><b>${i + 1}. ${esc(X(x.ex).n)}</b><small>${x.skip ? 'übersprungen' : `${left(x)} · ${tgt(x)}${x.w0 ? ' · ' + kg(x.w0) + ' kg' : ''}`}</small></div><button class="ic" data-a="wedit" data-i="${i}" aria-label="Übung anpassen">✎</button><button class="ic" data-a="wmv" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'}>↑</button><button class="ic" data-a="wmv" data-i="${i}" data-d="1" ${i < n - 1 ? '' : 'disabled'}>↓</button></li>`).join('')}</ol>
@@ -372,14 +389,15 @@ function woSheet(i) {
   const row = (k, label, val, step) => `<div class="mrow"><span>${label}</span><div class="stp sm"><button data-a="wmod" data-i="${i}" data-k="${k}" data-d="${-step}">−</button><label><b>${val}</b></label><button data-a="wmod" data-i="${i}" data-k="${k}" data-d="${step}">＋</button></div></div>`;
   U.wo = i;
   openSheet(`${media(e, 'anim')}<h2>${esc(e.n)}</h2><div class="chips">${tags(e)}</div><p class="cue">${esc(e.h || '')}</p>
+    ${it.skip || !open ? '' : blocked(it) ? `<button class="btn big" id="wgob" data-a="wgo" data-i="${i}" disabled>Start nach der Pause · <span id="restw">${fmt((c.rest - Date.now()) / 1000)}</span></button><p class="hint">Gleiche Muskeln wie die letzte Übung – erst die Pause ablaufen lassen.</p>`
+      : `<button class="btn big" data-a="wgo" data-i="${i}">Jetzt diese Übung ▶</button>${resting() ? '<p class="hint">Andere Muskeln als die letzte Übung – geht auch während der Pause.</p>' : ''}`}
     ${row('sets', `Sätze${isU(it) ? ' <small>je Seite</small>' : ''}${dn ? ` <small>(${isU(it) ? nDone(it) : dn} erledigt)</small>` : ''}`, ns, 1)}
     ${it.t ? row('tgt', 'Dauer je Satz', fmt(it.tgt), isMin(it) ? 60 : 5) : row('tgt', 'Wiederholungen', it.tgt, 1)}
     ${it.t ? '' : row('w', own ? 'Zusatzgewicht' : 'Gewicht', kg(it.w0 || 0) + ' kg', 2.5)}
     ${row('rest', 'Pause danach', fmt(it.rest || 0), 15)}
     <div class="row">${i ? `<button class="btn ghost" data-a="wmv" data-i="${i}" data-d="-1">↑ Früher</button>` : ''}${i < c.items.length - 1 ? `<button class="btn ghost" data-a="wmv" data-i="${i}" data-d="1">↓ Später</button>` : ''}</div>
     ${!dn && variantsOf(it.ex).length ? `<button class="btn ghost" data-a="wvars" data-i="${i}">⇄ Variante wählen</button>` : ''}
-    <button class="btn ghost" data-a="wsk" data-i="${i}">${it.skip ? 'Doch machen' : 'Heute überspringen'}</button>
-    ${it.skip || !open ? '' : `<button class="btn big" data-a="wgo" data-i="${i}">Jetzt diese Übung ▶</button>`}`);
+    <button class="btn ghost" data-a="wsk" data-i="${i}">${it.skip ? 'Doch machen' : 'Heute überspringen'}</button>`);
 }
 const RPE = ['', 'sehr leicht', 'sehr leicht', 'leicht', 'leicht', 'mittel', 'mittel', 'anstrengend', 'hart', 'sehr hart', 'alles gegeben'];
 PAGES.finish = () => {
@@ -406,7 +424,15 @@ function saveWorkout() {
 function tick() {
   const c = cur(); if (!c || (U.page !== 'workout' && U.page !== 'wover')) return;
   const now = Date.now(), cl = $('#wclock'); if (cl) cl.textContent = fmt((now - c.start) / 1000);
-  const r = $('#rest');
+  const r = $('#rest'), rc = $('#restc'), rw = $('#restw');
+  if (c.rest && (rc || rw)) {
+    const left = Math.max(0, (c.rest - now) / 1000);
+    if (rc) { rc.textContent = fmt(Math.ceil(left)); $('#restring').style.strokeDashoffset = 100 - Math.max(0, Math.min(100, left / (c.restAll || 1) * 100)); }
+    if (rw) rw.textContent = fmt(Math.ceil(left));
+    if (!r) { const s = Math.ceil(left); if (left > 0 && s <= 3 && c.beeped !== s) { c.beeped = s; beep([440], 0.07); } }
+  }
+  // Übersicht: Pause vorbei → Mitte und offenes Menü neu aufbauen.
+  if (!r && c.rest && c.rest <= now) { c.rest = 0; beep([880, 880]); save(); const sh = sheet.querySelector('[data-a=wgo], #wgob'); render(); if (sh && U.wo != null) woSheet(U.wo); }
   if (r) {
     const left = (c.rest - now) / 1000;
     if (c.rest && left > 0) {
@@ -428,13 +454,14 @@ function tick() {
 /** Änderungen aus dem Formular übernehmen: eigene Übung direkt, Bibliotheks-Übung als Abweichung in S.mods (nur geänderte Felder). */
 function saveEdit(name) {
   const id = U.neu.edit, e = BY[id]; if (!e) return;
-  const f = { n: name, c: $('#nx_c').value, t: +$('#nx_t').value, m: $('#nx_m').value, e: $('#nx_e').value, l: +$('#nx_l').value, h: $('#nx_h').value.trim() }, u = +$('#nx_u').value, mv = nxMove(), anim = U.neu.anim;
-  if (e.own) { Object.assign(e, f, { u }); if (mv) e.mv = mv; else delete e.mv; if (anim) e.anim = anim; else delete e.anim; }
+  const f = { n: name, c: $('#nx_c').value, t: +$('#nx_t').value, m: $('#nx_m').value, e: $('#nx_e').value, l: +$('#nx_l').value, h: $('#nx_h').value.trim() }, u = +$('#nx_u').value, mv = nxMove(), anim = U.neu.anim, mu = nxMuOut();
+  if (e.own) { Object.assign(e, f, { u }); delete e.m1; delete e.m2; Object.assign(e, mu); if (mv) e.mv = mv; else delete e.mv; if (anim) e.anim = anim; else delete e.anim; }
   else {
     const o = ORIG[id], d = {};
     for (const k in f) if (f[k] !== o[k]) d[k] = f[k];
     if (u !== (isUni(o) ? 1 : 0)) d.u = u;
     if (mv && mv !== moveKeyOf(o)) d.mv = mv;
+    const om = musclesOf(o); if (mu.m1 && (mu.m1.join() !== om.p.join() || mu.m2.join() !== om.s.join())) Object.assign(d, mu);
     if (anim) d.anim = anim;
     if (Object.keys(d).length) S.mods[id] = d; else delete S.mods[id];
   }
@@ -468,7 +495,7 @@ const A = {
   delplan: () => { if (!confirm('Diesen Plan wirklich löschen?')) return; S.plans = S.plans.filter((p) => p.id !== U.arg.id); if (S.active === U.arg.id) S.active = S.plans[0] ? S.plans[0].id : null; save(); go('plans'); },
   fcat: (d) => { U.f.c = d.v; render(); },
   skill: (d) => { S.skills[d.id] ? delete S.skills[d.id] : S.skills[d.id] = 1; save(); render(); },
-  newex: () => newExSheet(), nxpick: (d) => { U.neu.mv = d.k; U.neu.pick = 1; if (U.ned) U.ned.load(moveByKey(d.k)); nxUpdate(); },
+  newex: () => newExSheet(), nxmus: (d) => { const mu = U.neu.mu; U.neu.muSet = 1; mu[d.k] = ((mu[d.k] || 0) + 1) % 3; if (!mu[d.k]) delete mu[d.k]; nxMus(); }, nxpick: (d) => { U.neu.mv = d.k; U.neu.pick = 1; if (U.ned) U.ned.load(moveByKey(d.k)); nxUpdate(); },
   nxedit: () => {
     const n = U.neu; n.m = $('#nx_m').value;
     if (U.ned) { U.ned = null; n.anim = null; $('#nx_ed').innerHTML = ''; $('#nx_edit').textContent = '✎ Figur selbst einstellen'; if (!n.made) $('#nx_prev').innerHTML = n.edit ? media(n, 'anim') : ''; return nxUpdate(true); }
@@ -483,7 +510,7 @@ const A = {
   },
   edsave: (d) => { const e = BY[d.id]; if (!e || !U.ed) return; if (e.own) { e.anim = U.ed.anim; delete e.mv; } else { const m = S.mods[e.id] = { ...(S.mods[e.id] || {}), anim: U.ed.anim }; delete m.mv; } U.ed = null; reindex(); save(); forget(e.id); render(); exSheet(e.id); toast('Animation gespeichert'); },
   nxmake: () => { if (!nxText()) return toast('Bitte erst Name oder Beschreibung eingeben'); const n = U.neu; n.made = 1; n.pick = 0; $('#nx_make').textContent = '↻ Neu erstellen'; nxUpdate(true); },
-  saveex: () => { const n = $('#nx_n').value.trim(); if (!n) return toast('Bitte einen Namen eingeben'); if (U.neu && U.neu.edit) return saveEdit(n); S.custom.push({ id: 'x' + Date.now().toString(36), n, own: 1, p: 'custom', c: $('#nx_c').value, t: +$('#nx_t').value, m: $('#nx_m').value, e: $('#nx_e').value, l: +$('#nx_l').value, u: +$('#nx_u').value, h: $('#nx_h').value.trim(), mv: nxMove(), ...(U.neu && U.neu.anim ? { anim: U.neu.anim } : {}) }); U.ned = null; reindex(); save(); closeSheet(); render(); toast('Übung gespeichert'); },
+  saveex: () => { const n = $('#nx_n').value.trim(); if (!n) return toast('Bitte einen Namen eingeben'); if (U.neu && U.neu.edit) return saveEdit(n); S.custom.push({ id: 'x' + Date.now().toString(36), n, own: 1, p: 'custom', c: $('#nx_c').value, t: +$('#nx_t').value, m: $('#nx_m').value, e: $('#nx_e').value, l: +$('#nx_l').value, u: +$('#nx_u').value, h: $('#nx_h').value.trim(), mv: nxMove(), ...nxMuOut(), ...(U.neu && U.neu.anim ? { anim: U.neu.anim } : {}) }); U.ned = null; reindex(); save(); closeSheet(); render(); toast('Übung gespeichert'); },
   delex: (d) => { if (!confirm('Übung löschen? Sie verschwindet auch aus deinen Plänen.')) return; S.custom = S.custom.filter((e) => e.id !== d.id); S.plans.forEach((p) => p.days.forEach((x) => x.items = x.items.filter((i) => i.ex !== d.id))); reindex(); save(); closeSheet(); render(); },
   editex: (d) => newExSheet(X(d.id)),
   resetex: (d) => { if (!confirm('Original wiederherstellen? Deine Änderungen an dieser Übung gehen verloren.')) return; delete S.mods[d.id]; reindex(); save(); forget(d.id); render(); exSheet(d.id); toast('Original wiederhergestellt'); },
@@ -502,16 +529,16 @@ const A = {
   // Training
   start: startWorkout, resume: () => { S.cur.end = 0; go('workout'); },
   stp: (d) => { const c = cur(); c.in[d.k] = Math.max(0, Math.round((+c.in[d.k] + +d.d) * 100) / 100); save(); render(); },
-  setdone: () => { if (resting()) return; beep([784]); logSet(cur().in.v); },
-  hstart: () => { if (resting()) return; const c = cur(); c.hold = Date.now(); c.hgoal = 0; c.hb = 0; save(); beep([660]); render(); },
+  setdone: () => { if (blocked(cur().items[cur().i])) return; beep([784]); logSet(cur().in.v); },
+  hstart: () => { if (blocked(cur().items[cur().i])) return; const c = cur(); c.hold = Date.now(); c.hgoal = 0; c.hb = 0; save(); beep([660]); render(); },
   hstop: () => { const c = cur(); logSet(Math.max(1, Math.round((Date.now() - c.hold) / 1000))); },
-  hskip: () => { if (!resting()) logSet(cur().items[cur().i].tgt); },
+  hskip: () => { if (!blocked(cur().items[cur().i])) logSet(cur().items[cur().i].tgt); },
   // Pause: verlängern oder verkürzen, aber nicht einfach überspringen.
   radd: () => { const c = cur(); if (!c.rest) return; c.rest += 15000; c.restAll += 15; save(); tick(); }, rsub: () => { const c = cur(); if (!c.rest) return; c.rest -= 15000; save(); tick(); },
   wjump: (d) => { seek(+d.i); save(); render(); },
   wov: () => go('wover'), wback: () => { const c = cur(); if (setIdx(c.items[c.i]) < 0) { const nx = nextOpen(c.i); if (nx >= 0) seek(nx); } go('workout'); },
-  // Übung antippen: geht direkt zum nächsten offenen Satz; fertige oder übersprungene Übungen öffnen die Einstellungen.
-  wo: (d) => setIdx(cur().items[+d.i]) >= 0 ? A.wgo(d) : woSheet(+d.i), wedit: (d) => woSheet(+d.i), wovm: (d) => { S.profile.ov = d.k; save(); render(); }, wgo: (d) => { seek(+d.i); save(); go('workout'); },
+  // Übung antippen (Kreis oder Liste): Menü mit Einstellungen und „Jetzt diese Übung“ – gesperrt während der Pause, außer andere Muskeln.
+  wo: (d) => woSheet(+d.i), wedit: (d) => woSheet(+d.i), wovm: (d) => { S.profile.ov = d.k; save(); render(); }, wgo: (d) => { const it = cur().items[+d.i]; if (blocked(it)) return toast('Erst die Pause ablaufen lassen'); seek(+d.i); save(); go('workout'); },
   wsk: (d) => { const c = cur(), i = +d.i; c.items[i].skip = c.items[i].skip ? 0 : 1; if (i === c.i) seek(i); save(); const sh = sheet.className; render(); if (sh) woSheet(i); },
   wmv: (d) => { const c = cur(), l = c.items, i = +d.i, j = i + +d.d; if (j < 0 || j >= l.length) return; const me = l[c.i]; [l[i], l[j]] = [l[j], l[i]]; c.i = l.indexOf(me); save(); const sh = sheet.className; render(); if (sh) woSheet(j); },
   wmod: (d) => {
@@ -546,7 +573,7 @@ document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-a]'); if (!el || el.disabled) return;
   A[el.dataset.a](el.dataset, el);
 });
-document.addEventListener('change', (ev) => { const el = ev.target, k = el.dataset.c; if (el.id === 'nx_m') return nxUpdate(); if (!k || k === 'q' || k === 'nxd') return; const keep = C[k](el, el.dataset); save(); if (!keep && k !== 'pname' && k !== 'dname') render(); });
+document.addEventListener('change', (ev) => { const el = ev.target, k = el.dataset.c; if (el.id === 'nx_m') { if (U.neu && !U.neu.muSet) nxMusFrom({ m: el.value }); return nxUpdate(); } if (!k || k === 'q' || k === 'nxd') return; const keep = C[k](el, el.dataset); save(); if (!keep && k !== 'pname' && k !== 'dname') render(); });
 document.addEventListener('input', (ev) => { if (ev.target.id === 'nx_n' || ev.target.id === 'nx_h') nxUpdate(); if (ev.target.dataset.c === 'q') { U.f.q = ev.target.value; $('#liblist').innerHTML = libList(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else if (['workout', 'wover', 'finish'].includes(U.page)) wake(true); });
 window.addEventListener('pagehide', save);

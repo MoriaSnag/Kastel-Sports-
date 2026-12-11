@@ -32,24 +32,25 @@ const out = process.argv[2];
   await tap('[data-a=close]');
   // Supersatz: nach jedem Satz zurück in die Übersicht, dort frei die nächste Übung wählen
   await tap('[data-a=wovm][data-k=set]'); ok(await p.evaluate(() => FW.S().profile.ov === 'set'), 'Supersatz-Modus nicht gesetzt');
-  await tap('.olist [data-a=wo][data-i="0"]'); if (await p.$('[data-a=setdone]')) await tap('[data-a=setdone]'); else await tap('[data-a=hskip]');
-  ok(await p.$('.ring'), 'nach dem Satz nicht in der Übersicht'); ok((await txt('.olist li:nth-child(1) small')).includes('1 von'), 'Satz-Hinweis fehlt'); await shot('10c-supersatz');
-  // Übung im Kreis antippen: direkt im Training beim nächsten offenen Satz
-  await tap('.rn[data-i="1"]'); ok(await p.$('[data-a=setdone], [data-a=hstart]'), 'Kreis: nicht direkt ins Training'); ok(await p.evaluate(() => FW.S().cur.i === 1), 'Kreis: falsche Übung');
-  // Pause läuft noch: kein neuer Satz, erst nach Ablauf geht es weiter (ohne Überspringen-Knopf)
-  ok(await p.evaluate(() => FW.S().cur.rest > Date.now()), 'Pause läuft nicht'); ok(await p.$('[data-a=setdone][disabled], [data-a=hstart][disabled]'), 'Satz trotz Pause möglich');
-  ok(!(await p.$('[data-a=rskip]')), 'Pause lässt sich noch überspringen'); await shot('10d-pause-gesperrt');
-  await p.evaluate(() => { FW.S().cur.rest = Date.now() + 200; }); await p.waitForTimeout(900);
-  ok(await p.$('[data-a=setdone]:not([disabled]), [data-a=hstart]:not([disabled])'), 'nach der Pause nicht frei');
-  await tap('[data-a=wov]'); await tap('.olist [data-a=wo][data-i="0"]'); ok((await txt('.setline b')).startsWith('Satz 2 von'), 'nicht beim aktuellen Satz: ' + await txt('.setline b'));
+  await tap('.olist [data-a=wo][data-i="0"]'); ok(await p.$('.sh [data-a=wgo]'), 'Übung antippen: kein Menü'); await tap('.sh [data-a=wgo]'); if (await p.$('[data-a=setdone]')) await tap('[data-a=setdone]'); else await tap('[data-a=hskip]');
+  ok(await p.$('.ring'), 'nach dem Satz nicht in der Übersicht'); ok(await p.$('.rc.rp #restc'), 'Pause nicht in der Mitte'); await shot('10c-pause-mitte'); ok((await txt('.olist li:nth-child(1) small')).includes('1 von'), 'Satz-Hinweis fehlt'); await shot('10c-supersatz');
+  // Während der Pause: gleiche Muskeln gesperrt, andere Muskeln dürfen starten
+  const mx = await p.evaluate(async () => { const { overlap } = await import('./js/plans.js'), c = FW.S().cur; return { other: c.items.findIndex((x) => overlap(FW.X(x.ex), FW.X(c.restEx)) === 0) }; });
+  await tap('.rn[data-i="0"]'); ok(await p.$('.sh #wgob[disabled]'), 'Start trotz Pause möglich (gleiche Übung)'); await shot('10d-pause-gesperrt'); await tap('[data-a=close]');
+  ok(!(await p.$('[data-a=rskip]')), 'Pause lässt sich noch überspringen');
+  if (mx.other >= 0) { await tap(`.rn[data-i="${mx.other}"]`); ok(await p.$('.sh [data-a=wgo]:not([disabled])'), 'andere Muskeln trotz Pause gesperrt'); await tap('[data-a=close]'); }
+  await tap('.rn[data-i="1"]'); const free1 = await p.$('.sh [data-a=wgo]:not([disabled])'); if (!free1) { await p.evaluate(() => { FW.S().cur.rest = Date.now() + 200; }); await p.waitForTimeout(900); ok(await p.$('.sh [data-a=wgo]:not([disabled])'), 'nach der Pause nicht frei'); }
+  await tap('.sh [data-a=wgo]'); ok(await p.$('[data-a=setdone]:not([disabled]), [data-a=hstart]:not([disabled])'), 'Kreis: nicht ins Training'); ok(await p.evaluate(() => FW.S().cur.i === 1), 'Kreis: falsche Übung');
+  await p.evaluate(() => { FW.S().cur.rest = 0; });
+  await tap('[data-a=wov]'); await tap('.olist [data-a=wo][data-i="0"]'); await tap('.sh [data-a=wgo]'); ok((await txt('.setline b')).startsWith('Satz 2 von'), 'nicht beim aktuellen Satz: ' + await txt('.setline b'));
   ok(await p.evaluate(() => document.querySelector('#main').classList.contains('still') === false), 'Seitenwechsel als Neuaufbau markiert');
   await tap('[data-a=stp][data-k=v][data-d="1"]'); ok(await p.evaluate(() => { const m = document.querySelector('#main'), c = m.querySelector('.wcard'), cv = m.querySelector('.wcard canvas.b3'); return m.classList.contains('still') && getComputedStyle(c).animationName === 'none' && (!cv || cv.classList.contains('ok')); }), 'Neuaufbau blinkt (Animation oder leere Figur)');
   await tap('[data-a=stp][data-k=v][data-d="-1"]'); await tap('[data-a=wov]');
-  await tap('.olist [data-a=wo][data-i="1"]'); if (await p.$('[data-a=setdone]')) await tap('[data-a=setdone]'); else await tap('[data-a=hskip]');
+  await tap('.olist [data-a=wo][data-i="1"]'); await tap('.sh [data-a=wgo]'); if (await p.$('[data-a=setdone]')) await tap('[data-a=setdone]'); else await tap('[data-a=hskip]');
   // Übung 2 ist jetzt einseitig (Box Pistol Squats): nach links bleibt man für rechts im Training
   if (await p.$('.setline em.side')) { ok((await txt('.setline b')).includes('Rechts'), 'Supersatz: rechte Seite fehlt'); ok(!(await p.$('.ring')), 'nach links schon in der Übersicht'); await tap('[data-a=setdone]'); }
   ok(await p.$('.ring'), 'Supersatz: nicht zurück'); ok(await p.evaluate(() => FW.S().cur.items.slice(0, 2).every((x) => x.sets.filter((s) => s.done && s.sd !== 'l').length === 1)), 'Supersatz: Sätze falsch');
-  await tap('[data-a=wovm][data-k=ex]'); await tap('.rc');
+  await p.evaluate(() => { FW.S().cur.rest = Date.now() + 100; }); await p.waitForTimeout(700); await tap('[data-a=wovm][data-k=ex]'); await tap('.rc');
   // Training: alles durchklicken
   let sets = 0, shots = 0, sides = 0;
   for (let i = 0; i < 80; i++) {
