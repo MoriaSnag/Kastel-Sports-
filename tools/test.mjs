@@ -100,4 +100,6 @@ test('Baukasten: eigene Animation wird gespeichert und abgespielt', async () => 
   assert.notEqual(m, e.anim); m._fit = { x: 1 }; assert.ok(!JSON.stringify(e).includes('_fit'), 'Arbeitsdaten landen im Speicher');
   for (const t of [0, 0.5, 1]) { const J = _test.joints(m, t); assert.ok([J.h, J.s, ...J.leg, ...J.arm].every((p) => p.every(Number.isFinite))); }
   assert.equal(moveOf({ id: 'x2', m: 'quad', anim: { a: {} } }), _test.MOVES.squat, 'kaputte Animation fällt zurück');
+  const { phase } = await import('../js/anim.js');
+  assert.equal(phase({ hold: 1, stay: 1 }, 1.5), 1, 'Halten bleibt in der Endhaltung');
 });

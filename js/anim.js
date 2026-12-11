@@ -409,6 +409,8 @@ const ease = (x) => x * x * (3 - 2 * x);
 export function phase(m, time) {
   const d = m.dur || (m.hold ? 3 : 2.4), x = (time / d) % 1;
   if (m.lin) return x < 0.5 ? ease(x * 2) : ease(2 - x * 2);
+  // stay: in die Endhaltung gehen, dort halten, zurück (Halten im Baukasten)
+  if (m.stay) return x < 0.2 ? ease(x / 0.2) : x < 0.85 ? 1 : ease(1 - (x - 0.85) / 0.15);
   if (m.hold) return (1 - Math.cos(x * Math.PI * 2)) / 2;
   return x < 0.4 ? ease(x / 0.4) : x < 0.5 ? 1 : x < 0.9 ? ease(1 - (x - 0.5) / 0.4) : 0;
 }
@@ -421,7 +423,7 @@ let reg = null;
 export function figInit(find) {
   reg = find;
   const loop = (ts) => {
-    if (!document.hidden) document.querySelectorAll('svg.figure[data-live]').forEach((el) => { const e = reg(el.dataset.live); if (e) { const m = moveOf(e); el.querySelector('.bd').innerHTML = body(m, phase(m, ts / 1000)); } });
+    if (!document.hidden) document.querySelectorAll('svg.figure[data-live]').forEach((el) => { const e = reg(el.dataset.live); if (e) { const m = moveOf(e); if (el._m && el._m !== m) { const vb = box(m); el.setAttribute('viewBox', vb.join(' ')); el.innerHTML = props(m, vb) + '<g class="bd"></g>'; } el._m = m; el.querySelector('.bd').innerHTML = body(m, phase(m, ts / 1000)); } });
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
