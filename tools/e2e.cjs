@@ -28,7 +28,14 @@ const out = process.argv[2];
   const o0 = await p.evaluate(() => { const it = FW.S().cur.items[2]; return [it.sets.length, it.ex]; });
   await tap('[data-a=wsk]'); ok(await p.evaluate(() => FW.S().cur.items[2].skip === 1), 'nicht übersprungen'); await tap('[data-a=wsk]');
   await tap('.sh [data-a=wmv][data-d="-1"]'); ok(await p.evaluate((x) => FW.S().cur.items[1].ex === x, o0[1]), 'nicht umsortiert');
-  await tap('[data-a=close]'); await tap('.rc');
+  await tap('[data-a=close]');
+  // Supersatz: nach jedem Satz zurück in die Übersicht, dort frei die nächste Übung wählen
+  await tap('[data-a=wovm][data-k=set]'); ok(await p.evaluate(() => FW.S().profile.ov === 'set'), 'Supersatz-Modus nicht gesetzt');
+  await tap('.olist [data-a=wgo][data-i="0"]'); if (await p.$('[data-a=setdone]')) await tap('[data-a=setdone]'); else await tap('[data-a=hskip]');
+  ok(await p.$('.ring'), 'nach dem Satz nicht in der Übersicht'); ok((await txt('.olist li:nth-child(1) small')).includes('1 von'), 'Satz-Hinweis fehlt'); await shot('10c-supersatz');
+  await tap('.olist [data-a=wgo][data-i="1"]'); if (await p.$('[data-a=setdone]')) await tap('[data-a=setdone]'); else await tap('[data-a=hskip]');
+  ok(await p.$('.ring'), 'Supersatz: nicht zurück'); ok(await p.evaluate(() => FW.S().cur.items.slice(0, 2).every((x) => x.sets.filter((s) => s.done).length === 1)), 'Supersatz: Sätze falsch');
+  await tap('[data-a=wovm][data-k=ex]'); await tap('.rc');
   // Training: alles durchklicken
   let sets = 0, shots = 0;
   for (let i = 0; i < 80; i++) {
@@ -37,6 +44,7 @@ const out = process.argv[2];
     if (await p.$('[data-a=setdone]')) { if (!shots) { await shot('10-training'); shots++; } if (sets === 1) await tap('[data-a=stp][data-k=v][data-d="1"]'); await tap('[data-a=setdone]'); sets++; continue; }
     if (await p.$('[data-a=hstart]')) { if (shots < 4) { await tap('[data-a=hstart]'); await p.waitForTimeout(1300); await shot('12-timer'); shots = 4; await tap('[data-a=hstop]'); } else await tap('[data-a=hskip]'); sets++; continue; }
     if (await p.$('[data-a=wnext]')) { await tap('[data-a=wnext]'); continue; }
+    if (await p.$('.rc')) { await tap('.rc'); continue; }
     throw new Error('Training hängt');
   }
   ok(sets > 15, 'zu wenige Sätze: ' + sets);
