@@ -1,7 +1,13 @@
 // Ziele, Schwerpunkte, Skill-Pfade und der Plan-Vorschlag. Reine Daten + Logik, kein DOM.
 export const MUS = { brust: 'Brust', lat: 'Latissimus', ruecken: 'Oberer Rücken', schulter: 'Schultern', bizeps: 'Bizeps', trizeps: 'Trizeps', unterarm: 'Unterarme & Griff', bauch: 'Bauch & Rumpf', ruecken_u: 'Unterer Rücken', po: 'Gesäß', quad: 'Oberschenkel', beinb: 'Beinbeuger', waden: 'Waden', ganz: 'Ganzkörper' };
 export const EQ = { none: 'Ohne Gerät', bar: 'Klimmzugstange', dip: 'Barren', ring: 'Ringe', kh: 'Kurzhanteln', kb: 'Kettlebell', lh: 'Langhantel', masch: 'Maschinen', kabel: 'Kabelzug', band: 'Bänder', rad: 'Bauchroller', seil: 'Springseil', ausd: 'Cardiogerät' };
-export const CAT = { c: 'Calisthenics', k: 'Kraft', a: 'Ausdauer', m: 'Beweglichkeit', p: 'Physio' };
+export const CAT = { c: 'Calisthenics', k: 'Kraft', a: 'Ausdauer', m: 'Mobility', p: 'Physio' };
+// Ziel Mobility → Animal Walks & Sprünge: Fortbewegung auf allen vieren und Sprünge (leicht → schwer)
+export const ANIMAL = {
+  walk: ['baer_halten', 'bear_crawl', 'krebsgang', 'entengang', 'inchworm', 'gorilla', 'robbengang', 'echsengang'],
+  jump: ['froschsprung', 'weitsprung', 'seitsprung', 'sprungkniebeuge', 'skater', 'hocksprung', 'einbeinsprung', 'burpees'],
+  warm: ['hueft_kreisen', 'katze_kuh', 'weltbeste', 'sprunggelenk_kniend', 'handgelenke', 'tiefe_hocke'],
+};
 // Körperpartien der Physio-Übungen (Feld z)
 export const ZONE = { schulter: 'Schulter', nacken: 'Nacken', ruecken: 'Rücken', huefte: 'Hüfte', knie: 'Knie', fuss: 'Sprunggelenk & Fuß' };
 export const LVL = ['', 'Einsteiger', 'Fortgeschritten', 'Profi'];
@@ -41,11 +47,12 @@ export const GOALS = [
       { id: 'grund', n: 'Grundlagenausdauer', d: 'Länger und locker' },
       { id: 'hiit', n: 'Intervalle (HIIT)', d: 'Kurz und hart' },
     ] },
-  { id: 'beweglich', n: 'Beweglichkeit', icon: '🧘', d: 'Geschmeidiger werden, Verspannungen lösen, besser regenerieren.',
+  { id: 'beweglich', n: 'Mobility', icon: '🧘', d: 'Geschmeidiger werden, Verspannungen lösen, besser regenerieren – oder spielerisch in Bewegung kommen mit Animal Walks und Sprüngen.',
     focus: [
       { id: 'ganz', n: 'Ganzer Körper', d: 'Runde für alle Bereiche' },
       { id: 'unten', n: 'Hüfte & Beine', d: 'Für tiefe Hocke und Spagat-Richtung' },
       { id: 'oben', n: 'Schultern & Rücken', d: 'Gegen den Schreibtisch-Rücken' },
+      { id: 'animal', n: 'Animal Walks & Sprünge', d: 'Bärengang, Krebsgang, Entengang, Gorilla, Echse – dazu Frog Jumps und andere Sprünge' },
     ] },
   { id: 'recovery', n: 'Recovery', icon: '🌿', d: 'Erholen und Beschwerden vorbeugen: Physio-Übungen für Schulter, Nacken, Rücken, Hüfte, Knie und Sprunggelenk – dazu lockere Bewegung und Dehnen.',
     focus: [
@@ -103,6 +110,10 @@ export const VARIANTS = [
   ['beinb_dehnen', 'beinb_stehend', 'beinb_liegend', 'hocke_strecken', 'bein_schwingen'],
   ['waden_dehnen', 'wade_stufe', 'sprunggelenk_kniend', 'schienbein'],
   ['hueft_kreisen', 'hueft_tor', 'bein_schwingen_seit', 'knie_pendeln'],
+  // Animal Walks und Sprünge
+  ['baer_halten', 'bear_crawl', 'krebsgang', 'entengang', 'gorilla', 'robbengang', 'echsengang', 'inchworm'],
+  ['froschsprung', 'weitsprung', 'sprungkniebeuge', 'hocksprung', 'box_jump'],
+  ['seitsprung', 'skater', 'einbeinsprung'],
   ['reverse_crunch', 'beinheben_liegend', 'knieheben_haeng', 'beinheben_haeng', 'toes_to_bar', 'scheibenwischer'],
 ];
 /** Alle Varianten einer Übung (ohne sie selbst), in der Reihenfolge leicht → schwer der ersten passenden Gruppe. */
@@ -132,6 +143,7 @@ export function defItem(ex, lvl = 2, kind = 'acc', goal = 'muskel') {
   if (ex.t) {
     if (ex.p === 'cardio') Object.assign(it, { sets: 1, tgt: CARDIO_MIN[lvl] * 60, rest: 0 });
     else if (ex.p === 'mob') Object.assign(it, { sets: 2, tgt: 45, rest: 10 });
+    else if (ex.p === 'animal') Object.assign(it, { sets: 3, tgt: [0, 20, 30, 40][lvl], rest: 30 });
     else if (ex.p === 'hiit') Object.assign(it, { sets: 4, tgt: 30, rest: 30 });
     else if (ex.p.startsWith('skill')) Object.assign(it, { sets: 5, tgt: ex.l >= lvl ? 10 : 20, rest: 90 });
     else Object.assign(it, { tgt: ex.l >= lvl && ex.l > 1 ? 25 : [0, 30, 45, 60][lvl], rest: 60 });
@@ -179,7 +191,15 @@ export function generate(o, all) {
   let days = [];
   const keys = [...SPLIT[o.days]];
 
-  if (o.goal === 'beweglich') {
+  if (o.goal === 'beweglich' && F.id === 'animal') {
+    // je Tag: 2 zum Aufwärmen, 4 Animal Walks, 3 Sprünge – von Tag zu Tag andere Auswahl
+    const ls = (k) => ANIMAL[k].map((id) => by[id]).filter((e) => e && ok(e));
+    const take = (p, n, off, kind) => { const r = []; for (let k = 0; r.length < Math.min(n, p.length); k++) { const e = p[(off + k) % p.length]; if (!r.some((x) => x.ex === e.id)) r.push(defItem(e, lvl, kind, 'fit')); } return r; };
+    for (let d = 0; d < o.days; d++) days.push({ name: 'Animal ' + 'ABC'[d % 3], items: [
+      ...take(ls('warm'), 2, d * 2).map((it) => Object.assign(it, { sets: 1, rest: 15 })),
+      ...take(ls('walk'), 4, d * 2).map((it) => Object.assign(it, { sets: 3, rest: 30 }, it.t ? { tgt: [0, 20, 30, 40][lvl] } : { tgt: 8 })),
+      ...take(ls('jump'), 3, d * 2).map((it) => Object.assign(it, { sets: 3, rest: 45 }, it.t ? { tgt: [0, 20, 25, 30][lvl] } : { tgt: [0, 6, 8, 10][lvl] }))] });
+  } else if (o.goal === 'beweglich') {
     const want = { unten: ['quad', 'beinb', 'po', 'waden', 'ruecken_u', 'ganz'], oben: ['schulter', 'brust', 'trizeps', 'unterarm', 'ruecken_u', 'bauch', 'ganz'] }[F.id];
     const pool = all.filter((e) => e.p === 'mob' && ok(e) && (!want || want.includes(e.m)));
     const n = Math.min(o.days, 3), per = Math.min(8, Math.max(6, Math.ceil(pool.length / n)));

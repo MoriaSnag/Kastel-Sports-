@@ -192,7 +192,7 @@ Object.assign(MOVES, {
   situp: { a: { h: [52, 86], s: [26, 86], ha: [18, 80, 0.2], f: [72, 89] }, b: { s: [46, 61], ha: [44, 52, 0.2], c: 20 }, p: [FLOOR], an: 'h' },
   revcrunch: { a: { ...SUP, ha: [44, 88], f: [70, 69] }, b: { h: [49, 80], f: [40, 58], c: 25 }, p: [FLOOR], an: 'h' },
   bicycle: { a: { h: [52, 86], s: [27, 80], ha: [20, 72, 0.2], f: [86, 80], f2: [62, 68], c: 30, tw: 18 }, b: { f: [62, 68], f2: [86, 80], tw: -18 }, p: [FLOOR], lin: 1, dur: 1.6, an: 'h' },
-  twist: { a: { h: [48, 86], s: [36, 62], ha: [56, 66, 0.03], f: [72, 78], tw: 38 }, b: { tw: -38 }, p: [FLOOR], lin: 1, dur: 1.8, an: 'h' },
+  twist: { a: { h: [48, 86], s: [36, 62], ha: [56, 66, 0.03], f: [72, 78], tw: 38 }, b: { tw: -38 }, p: [FLOOR], lin: 1, dur: 1.8, an: 'h', cam: 40 },
   flutter: { a: { ...SUP, ha: [44, 88], f: [86, 83], f2: [86, 75] }, b: { f: [86, 75], f2: [86, 83] }, p: [FLOOR], lin: 1, dur: 0.8, an: 'h' },
   vup: { a: { ...SUP, ha: [0, 84], f: [84, 85] }, b: { s: [34, 66], ha: [54, 52], f: [70, 56] }, p: [FLOOR], an: 'h' },
   deadbug: { a: { ...SUP, ha: [24, 62], ha2: [0, 84], f: [84, 84], f2: [67, 69] }, b: { ha: [0, 84], ha2: [24, 62], f: [67, 69], f2: [84, 84] }, p: [FLOOR], lin: 1, dur: 3, an: 'h' },
@@ -338,13 +338,33 @@ Object.assign(MOVES, {
   shinst: { ed: 1, a: { h: [20, 82], s: [17, 61], ha: [12, 85, 0.2], ha2: [12, 85, 0.2], f: [18, 88, 0.1], k: [38, 89, 0.12] }, b: { h: [20, 80], s: [15, 60] }, p: [FLOOR], hold: 1, dur: 4 },
   sqstand: { ed: 1, a: { h: [45, 53], s: [58, 76], ha: [56, 86, 0.12], ha2: [56, 86, 0.12], f: [50, 88, 0.13], f2: [50, 88, 0.13], k: [56, 70, 0.14], k2: [56, 70, 0.14] }, b: { h: [40, 80], s: [50, 56], k: [62, 64, 0.2], k2: [62, 64, 0.2] }, p: [FLOOR], dur: 3.4 },
 });
-// Baukasten erwartet bei ed-Bewegungen vollständige Haltungen in a und b.
-for (const m of Object.values(MOVES)) if (m.ed) m.b = { ...m.a, ...m.b };
 Object.assign(BY_ID, {
   hueft_9090: 'm9090', hueft_9090_wechsel: 'm9090sw', frosch: 'frog', seit_adduktor: 'sideadd', beinb_stehend: 'hamstand', beinb_liegend: 'supham', sprunggelenk_kniend: 'anklekn',
   couch_stretch: 'couch', hueft_kreisen: 'hipcirc', bein_schwingen: 'legswing', bein_schwingen_seit: 'legswing2', eidechse: 'lizard', knie_pendeln: 'kneepend', happy_baby: 'happybaby',
   hueft_tor: 'gate', wade_stufe: 'calfstep', schienbein: 'shinst', hocke_strecken: 'sqstand',
 });
+// ---------- Animal Walks & Sprünge ----------
+// lin: 1 = Hände/Füße wechseln gegengleich (Laufen auf allen vieren); Sprünge mit Anker an der Hüfte (an: 'h').
+Object.assign(MOVES, {
+  beast: { a: { h: [40, 69], s: [66, 68], ha: [68, 90, 0.2], f: [26, 90, 0.14] }, b: { h: [40, 68] }, p: [FLOOR], hold: 1, an: 'f', c2: 'ha' },
+  crab: { a: { h: [48, 67], s: [30, 64], ha: [24, 90, 0.2], ha2: [32, 90, 0.2], f: [70, 90, 0.16], f2: [62, 90, 0.16] }, b: { ha: [32, 90, 0.2], ha2: [24, 90, 0.2], f: [62, 90, 0.16], f2: [70, 90, 0.16] }, p: [FLOOR], lin: 1, dur: 1.4, an: 'h' },
+  duck: { ed: 1, a: { h: [44, 78], s: [50, 57], ha: [62, 64, 0.06], ha2: [62, 64, 0.06], f: [56, 88, 0.16], k: [62, 70, 0.22], f2: [40, 88, 0.16], k2: [48, 80, 0.22] }, b: { f: [40, 88, 0.16], k: [48, 80, 0.22], f2: [56, 88, 0.16], k2: [62, 70, 0.22] }, p: [FLOOR], lin: 1, dur: 1.3 },
+  gorilla: { a: { h: [42, 72], s: [60, 60], ha: [74, 90, 0.12], f: [44, 90, 0.32] }, b: { h: [54, 72], s: [70, 58], ha: [76, 90, 0.12], f: [60, 90, 0.32] }, p: [FLOOR], dur: 1.6, an: 'ha', c2: null },
+  lizcrawl: { ed: 1, a: { h: [44, 77], s: [66, 75], ha: [78, 88, 0.32], e: [70, 74, 0.44], ha2: [58, 88, 0.32], e2: [58, 72, 0.44], f: [12, 88, 0.14], k: [28, 86, 0.16], f2: [44, 86, 0.42], k2: [58, 80, 0.5] }, b: { ha: [58, 88, 0.32], e: [58, 72, 0.44], ha2: [78, 88, 0.32], e2: [70, 74, 0.44], f: [44, 86, 0.42], k: [58, 80, 0.5], f2: [12, 88, 0.14], k2: [28, 86, 0.16] }, p: [FLOOR], lin: 1, dur: 1.8, cam: 35 },
+  seal: { a: { h: [44, 84], s: [68, 65], ha: [76, 90, 0.2], ha2: [66, 90, 0.2], f: [10, 89, 0.1] }, b: { ha: [66, 90, 0.2], ha2: [76, 90, 0.2] }, p: [FLOOR], lin: 1, dur: 1.2, an: 'h' },
+  frogjump: { a: { h: [42, 79], s: [56, 62], ha: [58, 90, 0.1], f: [50, 90, 0.3] }, b: { h: [58, 48], s: [72, 27], ha: [84, 12, 0.2], f: [48, 78, 0.16] }, p: [FLOOR], dur: 1.5, an: 'h' },
+  tuckjump: { a: { h: [46, 70], s: [55, 46], ha: [46, 66, 0.2], f: [50, 90, 0.12] }, b: { h: [50, 44], s: [52, 18], ha: [64, 38, 0.2], f: [56, 60, 0.12] }, p: [FLOOR], dur: 1.2, an: 'h' },
+  broadjump: { a: { h: [40, 72], s: [55, 50], ha: [32, 62, 0.2], f: [50, 90, 0.12] }, b: { h: [66, 54], s: [80, 34], ha: [104, 40, 0.2], f: [66, 76, 0.12] }, p: [FLOOR], dur: 1.6, an: 'h' },
+  sidehop: { a: { h: [50, 58], s: [50, 32], ha: [54, 52, 0.24], f: [50, 90, 0.32], f2: [50, 90, -0.12] }, b: { f: [50, 90, -0.12], f2: [50, 90, 0.32] }, p: [FLOOR], view: 'front', dur: 0.9, an: 'h' },
+  hop1: { a: { h: [48, 62], s: [54, 38], ha: [60, 52], ha2: [44, 56], f: [50, 90], f2: [40, 74] }, b: { h: [56, 52], s: [60, 27], ha: [44, 46], ha2: [64, 42], f: [56, 80], f2: [46, 70] }, p: [FLOOR], dur: 1, an: 'h' },
+});
+Object.assign(BY_ID, {
+  baer_halten: 'beast', krebsgang: 'crab', entengang: 'duck', gorilla: 'gorilla', echsengang: 'lizcrawl', robbengang: 'seal',
+  froschsprung: 'frogjump', hocksprung: 'tuckjump', weitsprung: 'broadjump', seitsprung: 'sidehop', einbeinsprung: 'hop1',
+});
+BY_PAT.animal = 'crawl';
+// Baukasten erwartet bei ed-Bewegungen vollständige Haltungen in a und b.
+for (const m of Object.values(MOVES)) if (m.ed) m.b = { ...m.a, ...m.b };
 // Eigene Animation aus dem Baukasten (e.anim): eine Arbeitskopie, damit Zwischenwerte der 3D-Figur nicht mitgespeichert werden.
 let OWN = new WeakMap();
 export const ownReset = () => { OWN = new WeakMap(); };
@@ -390,6 +410,13 @@ Object.assign(WORDS, {
   physER: 'Außenrotation außenrotation schulter rotation band ellbogen außen', physIR: 'Innenrotation innenrotation schulter rotation band innen', physER90: 'Außenrotation_90° außenrotation 90 schulterhöhe band', wallangel: 'Wand-Engel wandengel wallslide wand arme gleiten', yraise: 'Y-Heben bauchlage arme heben schulterblatt', pendel: 'Pendelübung pendel codman arm hängen kreisen', pushplus: 'Liegestütz-Plus serratus schulterblatt plus',
   chintuck: 'Kinn_einziehen kinn chintuck doppelkinn nacken', necktilt: 'Nackendehnung nacken seitlich neigen ohr', neckturn: 'Kopf_drehen kopf nacken drehen rotation', bwsrot: 'BWS-Rotation brustwirbelsäule rotation drehen sitzen oberkörper', birddog: 'Bird_Dog birddog vierfüßler arm bein strecken', pelvtilt: 'Beckenkippen becken kippen rückenlage', mckenzie: 'McKenzie bauchlage rücken strecken hochdrücken', kneechest: 'Knie_zur_Brust knie brust rückenlage ziehen',
   monster: 'Miniband monsterwalk seitgehen band seitlich gehen', hipabd: 'Hüftabduktion abduktion bein seitlich heben stehen', hydrant: 'Fire_Hydrant hydrant vierfüßler knie seitlich', slr: 'Beinheben_gestreckt gestreckt bein heben knie liegen', heelslide: 'Fersengleiten ferse gleiten knie beugen', kneeext: 'Kniestrecken knie strecken sitzen stuhl', stepdown: 'Step-down stufe abstieg absenken', balance: 'Einbeinstand einbeinig balance gleichgewicht stehen', calfecc: 'Wadenabsenken exzentrisch achilles ferse stufe', kneewall: 'Knie-zur-Wand sprunggelenk knie wand dorsalflexion',
+});
+// Animal Walks & Sprünge
+Object.assign(WORDS, {
+  beast: 'Beast_Hold beast bär halten vierfüßler schweben', crab: 'Krebsgang krebs krabbe crab rückwärts hände hinten', duck: 'Entengang ente duck hocke gehen watscheln',
+  gorilla: 'Gorilla gorilla affe ape hocke hüpfen', lizcrawl: 'Echsengang echse lizard_crawl spiderman krabbeln', seal: 'Robbengang robbe seal schleifen',
+  frogjump: 'Froschsprung froschsprung frog_jump frog hops springen', tuckjump: 'Hocksprung hocksprung tuck knie brust springen', broadjump: 'Weitsprung weitsprung broad standweitsprung',
+  sidehop: 'Seitsprung seitsprung linie seitlich hüpfen', hop1: 'Einbeinsprung einbeinig hüpfen hop einbein',
 });
 // Mobility Beine & Hüfte
 Object.assign(WORDS, {
