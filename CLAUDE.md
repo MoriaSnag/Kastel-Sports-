@@ -1,6 +1,6 @@
 # Formwerk – Projektgedächtnis für Claude Code
 
-Trainings-App mit Schwerpunkt Calisthenics (kein Spiel). Vanilla-JS-Module + DOM, kein Build-Schritt, Hochformat fürs iPhone (Web-App über „Zum Home-Bildschirm“), dunkel/orange. Stand: **v0.9.0** (Versionsnummer `VERSION` in app.js steht in den Einstellungen und unten im Baukasten; bei jeder Auslieferung erhöhen). Ausführliche Doku: `README.md`.
+Trainings-App mit Schwerpunkt Calisthenics (kein Spiel). Vanilla-JS-Module + DOM, kein Build-Schritt, Hochformat fürs iPhone (Web-App über „Zum Home-Bildschirm“), dunkel/orange. Stand: **v0.10.0** (Versionsnummer `VERSION` in app.js steht in den Einstellungen und unten im Baukasten; bei jeder Auslieferung erhöhen). Ausführliche Doku: `README.md`.
 
 ## Starten und prüfen
 - Server: `python3 -m http.server 8057` in diesem Ordner, dann http://localhost:8057/
@@ -11,7 +11,7 @@ Trainings-App mit Schwerpunkt Calisthenics (kein Spiel). Vanilla-JS-Module + DOM
 - Test-Zugriff in der Konsole: `window.FW`
 
 ## Aufbau
-- `tools/uebungen.txt` – Quelle der 266 Übungen (+ 25 Physio; Mobility Beine & Hüfte im Block „Mobility Beine & Hüfte“, Animal Walks (Muster `animal`) und Sprünge (`plyo`) im Block „Animal Walks & Sprünge“ (Bewegungen gleichnamig in anim.js), Bewegungen mit `ed: 1` = echte Positionen wie im Baukasten). NUR dort pflegen, dann `python3 tools/build.py <exercises.json>` → `js/exercises.js` (JSON: raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json).
+- `tools/uebungen.txt` – Quelle der 266 Übungen (+ 25 Physio; Mobility Beine & Hüfte im Block „Mobility Beine & Hüfte“, Animal Walks (Muster `animal`) und Sprünge (`plyo`) im Block „Animal Walks & Sprünge“ (Bewegungen gleichnamig in anim.js), Bewegungen mit `ed: 1` = echte Positionen wie im Baukasten). Übungsnamen einheitlich englisch, Feld 2 = `English Name;Deutscher Name` → `n` (Anzeige) + `d` (nur Suchbegriff, im Übungsblatt als „Deutsch: …“); Suche in app.js (`fold`) findet beide, ohne Umlaute/Bindestriche/Leerzeichen. Ids bleiben deutsch und stabil (Pläne/Log/`S.mods` hängen daran). NUR dort pflegen, dann `python3 tools/build.py <exercises.json>` → `js/exercises.js` (JSON: raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json).
 - Physio-Übungen (Recovery): Bereich `p`, Muster `physio`, 11. Feld in `uebungen.txt` = Körperpartie `z` (Liste `ZONE` in plans.js). Eigene Bewegungen im Block „Physio / Reha“ in anim.js; zusätzliche Schlüssel `hs`/`hr` (Kopf neigen/drehen), `rt` (Oberkörper drehen), `el`, `cam`, Geräte `bandx`/`loop`.
 - `js/plans.js` – Ziele `GOALS` (Ziel `beweglich` heißt in der App „Mobility“, Schwerpunkt `animal` = Animal Walks & Sprünge aus den Listen `ANIMAL.warm/walk/jump`), Skill-Pfade `SKILLS`, Vorlagen `T`, Planvorschlag `generate`, `defItem`. Varianten-Gruppen `VARIANTS` + `variantsOf(id)` (Skill-Pfade zählen mit): im Übungsblatt als Liste, im Plan per ⇄ (`vars`/`swap`), im Training per „Variante wählen“ (`wvars`, nur solange kein Satz erledigt ist). Neue Varianten: Zeile in `uebungen.txt`, Bewegung im Block „Varianten“ in anim.js (`['db', Achse, 1]` = nur eine Kurzhantel), Id in eine Gruppe von `VARIANTS`.
 - `js/stats.js` – Auswertung (kcal = (MET − 1) × Grundumsatz/h nach Mifflin-St Jeor, `bmr`/`tdee`/`PAL`/`ACT` fürs Profil; Belastung = Anstrengung × Minuten, Bestwerte, Tendenz).

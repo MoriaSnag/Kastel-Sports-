@@ -122,3 +122,11 @@ test('Mobility → Animal Walks & Sprünge mischt Gänge und Sprünge', () => {
   }
   assert.ok(p.days.some((d) => d.items.some((i) => i.ex === 'froschsprung')));
 });
+
+test('Namen: englisch, deutscher Name als Suchbegriff, keine doppelten Namen', () => {
+  const by = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
+  assert.equal(by.entengang.n, 'Duck Walk'); assert.match(by.entengang.d, /Entengang/);
+  assert.equal(by.liegestuetz.n, 'Push-ups'); assert.equal(by.liegestuetz.d, 'Liegestütze');
+  assert.equal(new Set(EXERCISES.map((e) => e.n.toLowerCase())).size, EXERCISES.length);
+  for (const e of EXERCISES) assert.ok(!/[äöüßÄÖÜ]/.test(e.n), 'deutscher Name: ' + e.n);
+});

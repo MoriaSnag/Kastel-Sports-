@@ -8,7 +8,7 @@ import { initBody, setSex, bodyState, forget, dims, realPose } from './body.js';
 import { mountEditor, fromMove, setBody } from './editor.js';
 setBody({ dims, realPose });
 
-const VERSION = '0.9.0';
+const VERSION = '0.10.0';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -144,9 +144,11 @@ PAGES.plan = () => {
 };
 
 // ---------- Übungen ----------
+// Suche: englischer Name und deutscher Name (e.d), ohne Groß-/Kleinschreibung, Umlaute, Bindestriche und Leerzeichen
+const fold = (t) => String(t || '').toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss').normalize('NFD').replace(/[^a-z0-9]/g, '');
 const libList = () => {
-  const f = U.f, q = f.q.trim().toLowerCase();
-  const l = all().filter((e) => (!f.c || e.c === f.c) && (!f.m || e.m === f.m) && (!f.e || e.e === f.e) && (!q || e.n.toLowerCase().includes(q)));
+  const f = U.f, q = fold(f.q);
+  const l = all().filter((e) => (!f.c || e.c === f.c) && (!f.m || e.m === f.m) && (!f.e || e.e === f.e) && (!q || fold(e.n + ' ' + (e.d || '')).includes(q)));
   return `<p class="hint">${l.length} Übungen</p>` + l.map((e) => `<button class="ex" data-a="ex" data-id="${e.id}">${media(e)}<span><b>${esc(e.n)}</b><small>${MUS[e.m]} · ${EQ[e.e]} · ${LVL[e.l]}${e.mod ? ' · angepasst' : e.own ? ' · eigene' : ''}</small></span><i>${e.t ? '⏱' : ''}</i></button>`).join('');
 };
 PAGES.lib = () => {
@@ -229,7 +231,7 @@ function closeSheet() { sheet.className = ''; sheet.innerHTML = ''; }
 function openSheet(html) { sheet.innerHTML = `<div class="sh"><button class="ic close" data-a="close">✕</button>${html}</div>`; sheet.className = 'on'; }
 function exSheet(id) {
   const e = X(id), se = ST.series(S.log, id, BY), pk = U.page === 'lib' && U.arg.pick;
-  openSheet(`${media(e, 'anim')}<h2>${esc(e.n)}</h2><div class="chips">${tags(e)}</div><p>${esc(e.h || '')}</p>
+  openSheet(`${media(e, 'anim')}<h2>${esc(e.n)}</h2>${e.d && !e.own ? `<p class="hint" style="text-align:left;margin-top:-4px">Deutsch: ${esc(e.d)}</p>` : ''}<div class="chips">${tags(e)}</div><p>${esc(e.h || '')}</p>
     ${se.length ? `<h3>Deine Entwicklung</h3>${chart(se)}` : ''}
     ${pk ? `<button class="btn big" data-a="pickex" data-id="${id}">Zum Plan hinzufügen</button>` : ''}
     ${varList(id, (v) => `data-a="ex" data-id="${v}"`)}
