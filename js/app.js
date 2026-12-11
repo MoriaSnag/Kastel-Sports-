@@ -4,11 +4,11 @@ import { MUS, EQ, CAT, ZONE, LVL, EQ_SETS, GOALS, SKILLS, generate, defItem, var
 import * as ST from './stats.js';
 import { S, load, save, exportCode, importCode, reset } from './store.js';
 import { figure, figInit, guess, moveName, moveOf, moveByKey, moveKeyOf } from './anim.js';
-import { initBody, setSex, bodyState, forget, dims, realPose } from './body.js';
+import { initBody, setSex, bodyState, forget, dims, realPose, paintNow } from './body.js';
 import { mountEditor, fromMove, setBody } from './editor.js';
 setBody({ dims, realPose });
 
-const VERSION = '0.10.0';
+const VERSION = '0.11.0';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -67,8 +67,12 @@ function render() {
   tabs.style.display = full ? 'none' : '';
   const root = { home: 'home', plans: 'plans', plan: 'plans', wizard: 'plans', lib: 'lib', skills: 'lib', stats: 'stats', session: 'stats', profile: 'home' }[U.page];
   tabs.innerHTML = TABS.map(([p, n, i]) => `<button data-a="tab" data-p="${p}" class="${root === p ? 'on' : ''}"><i>${i}</i>${n}</button>`).join('');
-  main.className = 'pg-' + U.page;
+  // Gleiche Seite neu aufgebaut (z. B. nach ＋/−): ohne Einblende-Animation, sonst blitzt der dunkle Hintergrund kurz durch.
+  const same = render.last === U.page; render.last = U.page;
+  main.className = 'pg-' + U.page + (same ? ' still' : '');
   main.innerHTML = PAGES[U.page]();
+  // Figuren und Pausen-/Timer-Anzeige sofort füllen, nicht erst im nächsten Bild bzw. Takt.
+  tick(); paintNow();
   wake(full);
 }
 const head = (t, back, right = '') => `<header class="hd">${back ? `<button class="ic" data-a="go" data-p="${back}">‹</button>` : ''}<h1>${esc(t)}</h1>${right}</header>`;
@@ -228,7 +232,7 @@ PAGES.profile = () => {
 
 // ---------- Übungs-Blatt ----------
 function closeSheet() { sheet.className = ''; sheet.innerHTML = ''; }
-function openSheet(html) { sheet.innerHTML = `<div class="sh"><button class="ic close" data-a="close">✕</button>${html}</div>`; sheet.className = 'on'; }
+function openSheet(html) { const was = sheet.className; sheet.innerHTML = `<div class="sh"><button class="ic close" data-a="close">✕</button>${html}</div>`; sheet.className = was ? 'on still' : 'on'; paintNow(); }
 function exSheet(id) {
   const e = X(id), se = ST.series(S.log, id, BY), pk = U.page === 'lib' && U.arg.pick;
   openSheet(`${media(e, 'anim')}<h2>${esc(e.n)}</h2>${e.d && !e.own ? `<p class="hint" style="text-align:left;margin-top:-4px">Deutsch: ${esc(e.d)}</p>` : ''}<div class="chips">${tags(e)}</div><p>${esc(e.h || '')}</p>
@@ -325,7 +329,7 @@ PAGES.workout = () => {
       <small class="cnt">Übung ${c.i + 1} von ${n}</small><h2 data-a="ex" data-id="${e.id}">${esc(e.n)}</h2><p class="cue">${esc(e.h || '')}</p>
       <div class="setline"><b>${k < 0 ? '' : `Satz ${k + 1} von ${it.sets.length}`}</b><span>Ziel ${tgt(it)}${l ? ' · zuletzt ' + (it.t ? fmt(Math.max(...l.map((x) => x.v))) : l.map((x) => x.v).join('/') + (l[0].w ? ' @ ' + kg(l[0].w) + ' kg' : '')) : ''}</span></div>
       ${body}
-      <div class="done">${done.map((x, i) => `<button class="chip on" data-a="undo" data-i="${i}">${it.t ? fmt(x.v) : x.v + (x.w ? ' × ' + kg(x.w) : '')} ✓</button>`).join('')}${k >= 0 ? `<button class="chip" data-a="addset">＋ Satz</button>` : ''}</div>
+      <div class="done">${done.map((x, i) => `<button class="chip on" data-a="undo" data-i="${i}">${it.t ? fmt(x.v) : x.v + (x.w ? ' × ' + kg(x.w) : '')} ✓</button>`).join('')}${k >= 0 ? `<button class="chip" data-a="addset">＋ Satz</button>` : ''}<button class="chip" data-a="wedit" data-i="${c.i}">✎ Anpassen</button></div>
     </section>
     <footer class="wf"><button class="btn ghost" data-a="wprev" ${c.i ? '' : 'disabled'}>‹ Zurück</button><button class="btn ghost" data-a="wend">Beenden</button><button class="btn ghost" data-a="wskip">Überspringen ›</button></footer>`;
 };
@@ -341,10 +345,10 @@ PAGES.wover = () => {
     <div id="rest" class="rest" style="display:none"><div><small>Pause</small><b id="restt">0:00</b></div><div class="rbar"><i id="restbar"></i></div><button data-a="radd">+15 s</button><button data-a="rskip">Weiter</button></div>
     <div class="ring" style="--sz:${sz}%">${c.items.map((x, i) => { const a = (i / n) * Math.PI * 2 - Math.PI / 2; return `<button class="rn ${itState(x, i, c)}" style="left:${50 + Math.cos(a) * R}%;top:${50 + Math.sin(a) * R}%" data-a="wo" data-i="${i}">${media(X(x.ex))}<i>${i + 1}</i><em>${x.skip ? '–' : sets(x)}</em></button>`; }).join('')}
       <button class="rc" data-a="wback"><b>${dn}<small>/${n}</small></b><span>Übungen fertig</span><u>${setIdx(c.items[c.i]) >= 0 ? `Weiter mit ${c.i + 1} ▶` : 'Weiter ▶'}</u></button></div>
-    <p class="hint">Tippe eine Übung an: Bewegung ansehen, Sätze, Wiederholungen, Gewicht und Pause ändern, überspringen oder vorziehen. Mit ▶ geht es direkt mit dieser Übung weiter.</p>
+    <p class="hint">Tippe eine Übung an, um direkt beim nächsten offenen Satz weiterzumachen. Mit ✎ änderst du Sätze, Wiederholungen, Gewicht und Pause, überspringst oder ziehst vor.</p>
     <p class="ovl">Zurück zur Übersicht nach …</p><div class="seg sm">${ovb('set', 'jedem Satz')}${ovb('ex', 'jeder Übung')}${ovb('no', 'nie')}</div>
     <p class="hint">${ov === 'set' ? 'Für Supersätze: nach jedem Satz hierher und die nächste Übung frei wählen, z. B. abwechselnd 1 und 2.' : ov === 'ex' ? 'Ist eine Übung fertig, wählst du hier, womit es weitergeht.' : 'Das Training läuft der Reihe nach durch.'}</p>
-    <ol class="olist">${c.items.map((x, i) => `<li class="${itState(x, i, c)}"><div data-a="wo" data-i="${i}"><b>${i + 1}. ${esc(X(x.ex).n)}</b><small>${x.skip ? 'übersprungen' : `${left(x)} · ${tgt(x)}${x.w0 ? ' · ' + kg(x.w0) + ' kg' : ''}`}</small></div>${setIdx(x) >= 0 ? `<button class="ic go" data-a="wgo" data-i="${i}" aria-label="Jetzt diese Übung">▶</button>` : ''}<button class="ic" data-a="wmv" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'}>↑</button><button class="ic" data-a="wmv" data-i="${i}" data-d="1" ${i < n - 1 ? '' : 'disabled'}>↓</button></li>`).join('')}</ol>
+    <ol class="olist">${c.items.map((x, i) => `<li class="${itState(x, i, c)}"><div data-a="wo" data-i="${i}"><b>${i + 1}. ${esc(X(x.ex).n)}</b><small>${x.skip ? 'übersprungen' : `${left(x)} · ${tgt(x)}${x.w0 ? ' · ' + kg(x.w0) + ' kg' : ''}`}</small></div><button class="ic" data-a="wedit" data-i="${i}" aria-label="Übung anpassen">✎</button><button class="ic" data-a="wmv" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'}>↑</button><button class="ic" data-a="wmv" data-i="${i}" data-d="1" ${i < n - 1 ? '' : 'disabled'}>↓</button></li>`).join('')}</ol>
     <footer class="wf"><button class="btn ghost" data-a="wend">Training beenden</button></footer>`;
 };
 function woSheet(i) {
@@ -488,7 +492,8 @@ const A = {
   radd: () => { const c = cur(); c.rest += 15000; c.restAll += 15; save(); }, rskip: () => { cur().rest = 0; save(); tick(); },
   wjump: (d) => { seek(+d.i); save(); render(); },
   wov: () => go('wover'), wback: () => { const c = cur(); if (setIdx(c.items[c.i]) < 0) { const nx = nextOpen(c.i); if (nx >= 0) seek(nx); } go('workout'); },
-  wo: (d) => woSheet(+d.i), wovm: (d) => { S.profile.ov = d.k; save(); render(); }, wgo: (d) => { cur().rest = 0; seek(+d.i); save(); go('workout'); },
+  // Übung antippen: geht direkt zum nächsten offenen Satz; fertige oder übersprungene Übungen öffnen die Einstellungen.
+  wo: (d) => setIdx(cur().items[+d.i]) >= 0 ? A.wgo(d) : woSheet(+d.i), wedit: (d) => woSheet(+d.i), wovm: (d) => { S.profile.ov = d.k; save(); render(); }, wgo: (d) => { cur().rest = 0; seek(+d.i); save(); go('workout'); },
   wsk: (d) => { const c = cur(), i = +d.i; c.items[i].skip = c.items[i].skip ? 0 : 1; if (i === c.i) seek(i); save(); const sh = sheet.className; render(); if (sh) woSheet(i); },
   wmv: (d) => { const c = cur(), l = c.items, i = +d.i, j = i + +d.d; if (j < 0 || j >= l.length) return; const me = l[c.i]; [l[i], l[j]] = [l[j], l[i]]; c.i = l.indexOf(me); save(); const sh = sheet.className; render(); if (sh) woSheet(j); },
   wmod: (d) => {

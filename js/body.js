@@ -280,6 +280,11 @@ function blit(cv, w, h) { const x = cv.getContext('2d'); x.clearRect(0, 0, cv.wi
 
 function frame(ts) {
   requestAnimationFrame(frame);
+  paintAll(ts);
+}
+/** Sofort malen, direkt nach dem Neuaufbau der Seite: sonst sind neue Leinwände bis zum nächsten Bild leer und die Figur blitzt dunkel. */
+export function paintNow() { paintAll(performance.now()); }
+function paintAll(ts) {
   if (!B || document.hidden) return;
   const sheet = document.querySelector('#sheet.on'), vh = innerHeight;
   for (const cv of document.querySelectorAll('canvas.b3[data-live]')) {
