@@ -12,7 +12,7 @@ Trainings-App mit Schwerpunkt Calisthenics (kein Spiel). Vanilla-JS-Module + DOM
 ## Aufbau
 - `tools/uebungen.txt` – Quelle der 211 Übungen. NUR dort pflegen, dann `python3 tools/build.py <exercises.json>` → `js/exercises.js` (JSON: raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json).
 - `js/plans.js` – Ziele `GOALS`, Skill-Pfade `SKILLS`, Vorlagen `T`, Planvorschlag `generate`, `defItem`.
-- `js/stats.js` – Auswertung (kcal über MET, Belastung = Anstrengung × Minuten, Bestwerte, Tendenz).
+- `js/stats.js` – Auswertung (kcal = (MET − 1) × Grundumsatz/h nach Mifflin-St Jeor, `bmr`/`tdee`/`PAL`/`ACT` fürs Profil; Belastung = Anstrengung × Minuten, Bestwerte, Tendenz).
 - `js/store.js` – Speicher in localStorage (`formwerk.save`), Sicherungs-Code.
 - `js/anim.js` – Bewegungen `MOVES`: zwei Haltungen aus Hüfte `h`, Schulter `s`, Hand `ha`, Fuß `f` (optional `ha2`/`f2`; dritte Zahl = seitlicher Abstand in m), Geräte `p`, Anker `an`, Blick `view`. Zuordnung `BY_ID`/`BY_PAT`. `guess(text)` + `WORDS` ordnen eigenen Übungen per Schlüsselwort eine Bewegung zu (keine echte KI). Zeichnet auch die 2D-Strichfigur als Rückfall.
 - `js/body.js` – 3D-Figur: three.js r160 (`lib/`), CC0-Modell von Quaternius (`models/mann.glb`, `frau.glb`). Ein WebGL-Renderer malt in `canvas.b3[data-ex]`; `data-live` = bewegt, sonst Standbild aus dem Cache.
