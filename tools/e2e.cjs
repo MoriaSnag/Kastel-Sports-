@@ -35,7 +35,7 @@ const out = process.argv[2];
   await tap('.olist [data-a=wo][data-i="0"]'); ok(await p.$('.sh [data-a=wgo]'), 'Übung antippen: kein Menü'); await tap('.sh [data-a=wgo]'); if (await p.$('[data-a=setdone]')) await tap('[data-a=setdone]'); else await tap('[data-a=hskip]');
   ok(await p.$('.ring'), 'nach dem Satz nicht in der Übersicht'); ok(await p.$('.rc.rp #restc'), 'Pause nicht in der Mitte'); await shot('10c-pause-mitte'); ok((await txt('.olist li:nth-child(1) small')).includes('1 von'), 'Satz-Hinweis fehlt'); await shot('10c-supersatz');
   // Während der Pause: gleiche Muskeln gesperrt, andere Muskeln dürfen starten
-  const mx = await p.evaluate(() => { const c = FW.S().cur, m = (id) => FW.X(id).m, a = m(c.restEx); return { other: c.items.findIndex((x) => m(x.ex) !== a && m(x.ex) !== 'ganz' && a !== 'ganz') }; });
+  const mx = await p.evaluate(async () => { const { overlap } = await import('./js/plans.js'), c = FW.S().cur; return { other: c.items.findIndex((x) => overlap(FW.X(x.ex), FW.X(c.restEx)) === 0) }; });
   await tap('.rn[data-i="0"]'); ok(await p.$('.sh #wgob[disabled]'), 'Start trotz Pause möglich (gleiche Übung)'); await shot('10d-pause-gesperrt'); await tap('[data-a=close]');
   ok(!(await p.$('[data-a=rskip]')), 'Pause lässt sich noch überspringen');
   if (mx.other >= 0) { await tap(`.rn[data-i="${mx.other}"]`); ok(await p.$('.sh [data-a=wgo]:not([disabled])'), 'andere Muskeln trotz Pause gesperrt'); await tap('[data-a=close]'); }
@@ -85,13 +85,13 @@ const out = process.argv[2];
   ok(await p.evaluate(() => FW.S().custom.length === 1), 'eigene Übung fehlt');
   // Baukasten: Figur selbst einstellen (Schulter-Außenrotation), Punkt ziehen, speichern, später bearbeiten
   await tap('[data-a=newex]'); await p.fill('#nx_n', 'Schulter-Außenrotation'); await tap('[data-a=nxedit]'); await p.waitForTimeout(300);
-  const drag = async (k, dx, dy) => { const b = await p.locator(`.edstage [data-k=${k}] .dot`).boundingBox(); const x = b.x + b.width / 2, y = b.y + b.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx / 2, y + dy / 2); await p.mouse.move(x + dx, y + dy); await p.mouse.up(); };
+  const drag = async (k, dx, dy) => { await p.locator(`.edstage [data-k=${k}] .dot`).scrollIntoViewIfNeeded(); const b = await p.locator(`.edstage [data-k=${k}] .dot`).boundingBox(); const x = b.x + b.width / 2, y = b.y + b.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx / 2, y + dy / 2); await p.mouse.move(x + dx, y + dy); await p.mouse.up(); };
   const ha0 = await p.evaluate(() => FW.U().neu.anim.a.ha.slice()); await drag('ha', 40, -30);
-  ok(await p.evaluate((h) => FW.U().neu.anim.a.ha[0] > h[0] + 3, ha0), 'Hand nicht verschoben');
+  ok(await p.evaluate((h) => Math.hypot(FW.U().neu.anim.a.ha[0] - h[0], FW.U().neu.anim.a.ha[1] - h[1]) > 3, ha0), 'Hand nicht verschoben');
   await tap('[data-ed=pose][data-v=b]'); await tap('[data-ed=gear][data-v=band]');
   ok(await p.$('.edstage .band'), 'Band in der Bearbeitungsfigur nicht zu sehen');
   // Einstellungen wirken sofort auf die Vorschau, die beim Scrollen oben stehen bleibt
-  await tap('[data-ed=view][data-v=front]'); await tap('[data-ed=hold][data-v="1"]'); await p.waitForTimeout(300);
+  await tap('[data-ed=v2][data-v=front]'); ok(!(await p.$('[data-ed=view]')), 'Blickwinkel-Auswahl doppelt'); await tap('[data-ed=hold][data-v="1"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => { const a = FW.U().neu.anim, r = document.querySelector('#nx_ed .edprev .media').getBoundingClientRect(); return a.view === 'front' && a.stay === 1 && r.bottom > 0 && r.top < innerHeight; }), 'Vorschau nicht sichtbar oder Einstellung fehlt');
   ok((await p.$$('#nx_prev .media, #nx_ed .media')).length === 1, 'Vorschau doppelt');
   // Bearbeitungsfigur dreht mit: von vorne die Hand nach außen ziehen ändert den seitlichen Abstand
@@ -102,8 +102,19 @@ const out = process.argv[2];
   const h1 = await p.evaluate(() => JSON.stringify(FW.U().neu.anim.a.ha)); await drag('ha2', -25, -20);
   ok(await p.evaluate((h) => { const a = FW.U().neu.anim.a; return a.ha2 && a.e2 && JSON.stringify(a.ha) === h && a.ha2[2] > 0.3; }, h1), 'zweiter Arm nicht einzeln ' + h1 + ' → ' + await p.evaluate(() => JSON.stringify(FW.U().neu.anim.a)));
   // Ellbogen ziehen dreht den Arm (Seitenansicht), Knie von vorne nach außen
-  await tap('[data-ed=v2][data-v=side]'); const e0 = await p.evaluate(() => FW.U().neu.anim.a.ha.slice()); await drag('e', 0, -25);
-  ok(await p.evaluate((h) => Math.hypot(FW.U().neu.anim.a.ha[0] - h[0], FW.U().neu.anim.a.ha[1] - h[1]) > 5, e0), 'Ellbogen dreht den Arm nicht');
+  await tap('[data-ed=v2][data-v=side]'); const e0 = await p.evaluate(() => FW.U().neu.anim.a.ha.slice()); await drag('e', -25, 0);
+  ok(await p.evaluate((h) => Math.hypot(FW.U().neu.anim.a.ha[0] - h[0], FW.U().neu.anim.a.ha[1] - h[1]) > 5, e0), 'Ellbogen dreht den Arm nicht ' + JSON.stringify(e0) + await p.evaluate(() => JSON.stringify(FW.U().neu.anim.a)));
+  // Gelenke einzeln: Hand bewegt nur den Unterarm (Ellbogen bleibt), Ellbogen nur den Oberarm (Unterarm behält Richtung); Fuß/Knie genauso
+  const seg = (a, j, e) => Math.hypot(a[j][0] - a[e][0], a[j][1] - a[e][1]);
+  for (const [j, e, dx, dy] of [['e', 'ha', 15, 12], ['k', 'f', -18, -14]]) {
+    const A0 = await p.evaluate(() => JSON.parse(JSON.stringify(FW.U().neu.anim.a))); await drag(e, dx, dy);
+    const A1 = await p.evaluate(() => JSON.parse(JSON.stringify(FW.U().neu.anim.a)));
+    ok(Math.hypot(A1[j][0] - A0[j][0], A1[j][1] - A0[j][1]) < 0.6 && Math.hypot(A1[e][0] - A0[e][0], A1[e][1] - A0[e][1]) > 3, `${e} bewegt mehr als den Unterarm/Unterschenkel ` + JSON.stringify([A0[j], A1[j], A0[e], A1[e]]) + await p.evaluate(() => document.querySelector('.hn.on').dataset.k + JSON.stringify(FW.U().neu.anim.p)));
+    const rt = await p.locator(`.edstage [data-k=${j === 'e' ? 's' : 'h'}] .dot`).boundingBox(), jb = await p.locator(`.edstage [data-k=${j}] .dot`).boundingBox(), rv = [jb.x - rt.x, jb.y - rt.y], rl = Math.hypot(rv[0], rv[1]) || 1;
+    await drag(j, -rv[1] / rl * 18, rv[0] / rl * 18); const A2 = await p.evaluate(() => JSON.parse(JSON.stringify(FW.U().neu.anim.a)));
+    const d0 = [A1[e][0] - A1[j][0], A1[e][1] - A1[j][1]], d2 = [A2[e][0] - A2[j][0], A2[e][1] - A2[j][1]];
+    ok(Math.hypot(A2[j][0] - A1[j][0], A2[j][1] - A1[j][1]) > 3 && Math.abs(Math.atan2(d0[1], d0[0]) - Math.atan2(d2[1], d2[0])) < 0.08, `${j} dreht mehr als den Oberarm/Oberschenkel ` + JSON.stringify([A1, A2]));
+  }
   await tap('[data-ed=v2][data-v=front]'); await drag('k', 20, 0); ok(await p.evaluate(() => FW.U().neu.anim.a.k[2] > 0.15), 'Knie nicht nach außen');
   await tap('[data-ed=v2][data-v=top]'); await drag('ha', 0, -15); ok(await p.evaluate(() => (FW.U().neu.anim.a.ha[2] || 0) > 0.2), 'Seitenabstand in Draufsicht verloren'); await shot('20-baukasten');
   await tap('[data-a=saveex]'); ok(await p.evaluate(() => { const e = FW.S().custom[1]; return e && e.anim && e.anim.p.some((x) => x[0] === 'band'); }), 'eigene Animation nicht gespeichert');
