@@ -174,7 +174,7 @@ function pose(m, t) {
     // seitliche Auslenkung: Reichweite in der Ebene entsprechend kürzen
     const dx = x - root.x; if (Math.abs(dx) > 0.01) { const v = tg.clone().sub(sh); v.x = 0; const rr = v.length(), nr = Math.sqrt(Math.max(0, rr * rr - dx * dx)); tg.copy(sh).addScaledVector(v.normalize(), nr); tg.x = x; }
     tg.add(root.clone().sub(sh).setX(0));
-    const pole = to3(P['arm' + key + 'j'], root.x + dx * 0.5 + sg * (m.el || 0)).add(root.clone().sub(sh).setX(0));
+    const jl = J.jlat && J.jlat[raw], pole = to3(P['arm' + key + 'j'], jl != null ? sg * jl : root.x + dx * 0.5 + sg * (m.el || 0)).add(root.clone().sub(sh).setX(0));
     const o = limb(side, 'upperarm_', 'lowerarm_', 'hand_', root, tg, pole, B.len.a1, B.len.a2, new V3(sg * 0.3, -0.2, -fz));
     const flat = M.floor && J.raw[raw][1] >= 88 && o.d2.y < -0.35;
     if (flat) { setWorldQuat(b['hand_' + side], basis(new V3(0, 0, fz), new V3(0, -1, 0), new Qn()).multiply(B.base['hand_' + side])); }
@@ -185,7 +185,7 @@ function pose(m, t) {
     const x = lat == null ? root.x : sg * lat, tg = to3(P['leg' + key], x), hc = to3(P.h, root.x), dx = x - root.x;
     if (Math.abs(dx) > 0.01) { const v = tg.clone().sub(hc); v.x = 0; const rr = v.length(), nr = Math.sqrt(Math.max(0, rr * rr - dx * dx)); tg.copy(hc).addScaledVector(v.normalize(), nr); tg.x = x; }
     tg.add(root.clone().sub(hc).setX(0));
-    const pole = to3(P['leg' + key + 'j'], root.x + dx * 0.5 + sg * Math.abs(dx) * 0.4).add(root.clone().sub(hc).setX(0));
+    const jl = J.jlat && J.jlat[raw], pole = to3(P['leg' + key + 'j'], jl != null ? sg * jl : root.x + dx * 0.5 + sg * Math.abs(dx) * 0.4).add(root.clone().sub(hc).setX(0));
     const o = limb(side, 'thigh_', 'calf_', 'foot_', root, tg, pole, B.len.l1, B.len.l2, new V3(0, 0.2, fz));
     if (M.floor && J.raw[raw][1] >= 88 && o.d2.y < -0.62) setWorldQuat(b['foot_' + side], r['foot_' + side].q);
     out['foot' + key] = o.e;

@@ -373,8 +373,12 @@ export function joints(m, t) {
   const s = [h[0] + u[0] * L.torso, h[1] + u[1] * L.torso], head = [s[0] + u[0] * 9.5, s[1] + u[1] * 9.5];
   const kb = m.kb || -1;
   const eb = m.eb || 1, lat = (k, k0) => { const p = a[k] || a[k0], q = b[k] || b[k0] || p, x = p && p[2], y = q && q[2]; return x == null && y == null ? null : (x ?? y) + ((y ?? x) - (x ?? y)) * t; };
-  return { h, s, head, arm: ik(s, g('ha'), L.arm, eb), arm2: ik(s, g('ha2', 'ha'), L.arm, eb), leg: ik(h, g('f'), L.leg, kb), leg2: ik(h, g('f2', 'f'), L.leg, kb),
-    raw: { ha: g('ha'), ha2: g('ha2', 'ha'), f: g('f'), f2: g('f2', 'f') }, lat: { ha: lat('ha'), ha2: lat('ha2', 'ha'), f: lat('f'), f2: lat('f2', 'f') } };
+  // Ellbogen e/e2, Knie k/k2 (nur Baukasten): Richtpunkt, auf welcher Seite das Gelenk knickt; dritte Zahl = seitlicher Abstand
+  const pick = (k, k0) => { const q = b[k] || b[k0], p = a[k] || a[k0] || q; return p ? mix(p, q || p, t) : null; };
+  const lim = (r, tg, len, dir, k, k0) => { const hn = pick(k, k0); if (!hn) return ik(r, tg, len, dir); const A = ik(r, tg, len, 1), B = ik(r, tg, len, -1); return Math.hypot(A[0][0] - hn[0], A[0][1] - hn[1]) <= Math.hypot(B[0][0] - hn[0], B[0][1] - hn[1]) ? A : B; };
+  return { h, s, head, arm: lim(s, g('ha'), L.arm, eb, 'e'), arm2: lim(s, g('ha2', 'ha'), L.arm, eb, 'e2', 'e'), leg: lim(h, g('f'), L.leg, kb, 'k'), leg2: lim(h, g('f2', 'f'), L.leg, kb, 'k2', 'k'),
+    raw: { ha: g('ha'), ha2: g('ha2', 'ha'), f: g('f'), f2: g('f2', 'f') }, lat: { ha: lat('ha'), ha2: lat('ha2', 'ha'), f: lat('f'), f2: lat('f2', 'f') },
+    jlat: { ha: lat('e'), ha2: lat('e2', 'e'), f: lat('k'), f2: lat('k2', 'k') } };
 }
 const P = (p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
 const limb = (r, j, c) => `<path class="${c}" d="M${P(r)}L${P(j[0])}L${P(j[1])}"/>`;

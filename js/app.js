@@ -7,7 +7,7 @@ import { figure, figInit, guess, moveName, moveOf, moveByKey } from './anim.js';
 import { initBody, setSex, bodyState, forget } from './body.js';
 import { mountEditor, fromMove } from './editor.js';
 
-const VERSION = '0.4.1';
+const VERSION = '0.4.2';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
