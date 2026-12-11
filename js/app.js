@@ -256,7 +256,7 @@ function nxUpdate(full) {
   const chips = g.map((x) => `<button class="chip ${x.k === n.mv ? 'on' : ''}" data-a="nxpick" data-k="${x.k}">${moveName(x.k)}</button>`).join('');
   $('#nx_hint').textContent = g[0].score >= 2 ? `Erkannt: ${moveName(n.mv)}. Passt es nicht, tippe unten eine andere Bewegung an.` : 'Keine passende Bewegung erkannt. Beschreibe die Übung genauer (z. B. „Klimmzug“, „Kniebeuge“, „Plank“) oder wähle unten eine aus.';
   if (n.anim) { $('#nx_hint').textContent = 'Eigene Figur: Zieh die Punkte unten. Ein Vorschlag lädt ihn als Vorlage.'; }
-  if (full || !$('#nx_chips')) $('#nx_prev').innerHTML = `${media(n, 'anim')}<div class="chips" id="nx_chips">${chips}</div>`; else $('#nx_chips').innerHTML = chips;
+  if (full || !$('#nx_chips')) $('#nx_prev').innerHTML = `${U.ned ? '' : media(n, 'anim')}<div class="chips" id="nx_chips">${chips}</div>`; else $('#nx_chips').innerHTML = chips;
 }
 
 // ---------- Training ----------
@@ -404,14 +404,13 @@ const A = {
     const n = U.neu; n.m = $('#nx_m').value;
     if (U.ned) { U.ned = null; n.anim = null; $('#nx_ed').innerHTML = ''; $('#nx_edit').textContent = '✎ Figur selbst einstellen'; if (!n.made) $('#nx_prev').innerHTML = ''; return nxUpdate(true); }
     const k = n.made ? n.mv : nxMove(); n.anim = fromMove(moveByKey(k || 'stand'));
-    if (!$('#nx_prev .media')) $('#nx_prev').innerHTML = media(n, 'anim');
-    U.ned = mountEditor($('#nx_ed'), n.anim, (a) => { n.anim = a; });
-    $('#nx_edit').textContent = '✕ Eigene Figur verwerfen'; nxUpdate(); $('#nx_ed').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    U.ned = mountEditor($('#nx_ed'), n.anim, (a) => { n.anim = a; }, media(n, 'anim'));
+    $('#nx_edit').textContent = '✕ Eigene Figur verwerfen'; if (n.made) nxUpdate(true); else { $('#nx_prev').innerHTML = ''; nxUpdate(); } $('#nx_ed').scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
   edanim: (d) => {
     const e = X(d.id); U.ed = { id: '_ed', m: e.m, anim: fromMove(moveOf(e)) };
-    openSheet(`<h2>Animation: ${esc(e.n)}</h2>${media(U.ed, 'anim')}<div id="ed_host"></div><button class="btn big" data-a="edsave" data-id="${e.id}">Animation speichern</button><button class="btn ghost" data-a="ex" data-id="${e.id}">Abbrechen</button>`);
-    mountEditor($('#ed_host'), U.ed.anim, (a) => { U.ed.anim = a; });
+    openSheet(`<h2>Animation: ${esc(e.n)}</h2><div id="ed_host"></div><button class="btn big" data-a="edsave" data-id="${e.id}">Animation speichern</button><button class="btn ghost" data-a="ex" data-id="${e.id}">Abbrechen</button>`);
+    mountEditor($('#ed_host'), U.ed.anim, (a) => { U.ed.anim = a; }, media(U.ed, 'anim'));
   },
   edsave: (d) => { const e = BY[d.id]; if (!e || !U.ed) return; e.anim = U.ed.anim; delete e.mv; U.ed = null; save(); forget(e.id); render(); exSheet(e.id); toast('Animation gespeichert'); },
   nxmake: () => { if (!nxText()) return toast('Bitte erst Name oder Beschreibung eingeben'); const n = U.neu; n.made = 1; n.pick = 0; $('#nx_make').textContent = '↻ Neu erstellen'; nxUpdate(true); },

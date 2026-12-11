@@ -5,7 +5,7 @@ import { L, moveByKey, moveKeys, moveName, _draw } from './anim.js';
 const NAME = { h: 'Hüfte', s: 'Schulter', ha: 'Hand', ha2: 'zweite Hand', f: 'Fuß', f2: 'zweiter Fuß' };
 const VB = [-15, -22, 130, 122];
 const GEAR = [['floor', 'Boden'], ['bar', 'Stange'], ['bars', 'Barren'], ['box', 'Bank'], ['wall', 'Wand'], ['db', 'Kurzhanteln'], ['bb', 'Langhantel'], ['kb', 'Kettlebell'], ['band', 'Band']];
-const SPEED = { 0: ['Langsam', 4, 4.5], 1: ['Normal', 0, 0], 2: ['Schnell', 1.4, 2] };
+const SPEED = { 0: ['Langsam', 4, 5], 1: ['Normal', 0, 0], 2: ['Schnell', 1.4, 2] };
 const r1 = (v) => Math.round(v * 10) / 10;
 const clean = (m) => JSON.parse(JSON.stringify(m, (k, v) => (k[0] === '_' || k === 'vb' ? undefined : v)));
 
@@ -39,8 +39,9 @@ function fix(m, P) {
 /** Stange und Barren wandern mit den Händen der Starthaltung mit. */
 function sync(m) { m.p = m.p.map((x) => (x[0] === 'bar' || x[0] === 'bars' ? [x[0], m.a.ha[0], m.a.ha[1]] : x)); }
 
-/** Baut den Baukasten in host. onChange(anim) wird beim Ziehen und bei jeder Einstellung aufgerufen. */
-export function mountEditor(host, start, onChange) {
+/** Baut den Baukasten in host. onChange(anim) wird beim Ziehen und bei jeder Einstellung aufgerufen.
+ *  preview = HTML der laufenden Figur; sie bleibt beim Scrollen oben stehen, damit man jede Einstellung sofort sieht. */
+export function mountEditor(host, start, onChange, preview = '') {
   let m = fromMove(start), pose = 'a', sel = 'ha', drag = null, last = 0, timer = null;
   const emit = (now) => {
     clearTimeout(timer);
@@ -73,12 +74,13 @@ export function mountEditor(host, start, onChange) {
       <button class="chip ${m.kb === 1 ? 'on' : ''}" data-ed="flip" data-v="kb">Knie andersrum</button>
       <button class="chip ${m.eb === -1 ? 'on' : ''}" data-ed="flip" data-v="eb">Ellbogen andersrum</button></div>
     <h3>Geräte</h3><div class="chips">${GEAR.map(([g, t]) => `<button class="chip ${m.p.some((x) => x[0] === g) ? 'on' : ''}" data-ed="gear" data-v="${g}">${t}</button>`).join('')}</div>
-    <h3>Ablauf</h3>${seg('hold', [[0, 'Hin und zurück'], [1, 'Halten']], m.hold ? 1 : 0)}${seg('speed', Object.entries(SPEED).map(([k, v]) => [k, v[0]]), speed())}
+    <h3>Ablauf</h3><p class="hint">Ablauf, Tempo und Blickwinkel siehst du oben in der laufenden Figur.</p>${seg('hold', [[0, 'Hin und zurück'], [1, 'Halten']], m.hold ? 1 : 0)}${seg('speed', Object.entries(SPEED).map(([k, v]) => [k, v[0]]), speed())}
     ${seg('view', [['', 'Von der Seite'], ['front', 'Von vorne'], ['back', 'Von hinten']], m.view || '')}
     <label class="fld">Andere Bewegung als Vorlage nehmen<select data-ed-s="tpl"><option value="">Vorlage wählen …</option>${moveKeys().map((k) => [k, moveName(k)]).sort((x, y) => x[1].localeCompare(y[1], 'de')).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>`;
   const svg = () => host.querySelector('.edstage');
   const draw = () => { svg().innerHTML = stage(); host.querySelector('#ed_lat').innerHTML = lat(); };
-  const full = () => { host.innerHTML = panel(); };
+  host.innerHTML = `${preview ? `<div class="edprev">${preview}</div>` : ''}<div class="edbody"></div>`;
+  const body = host.querySelector('.edbody'), full = () => { body.innerHTML = panel(); };
   const pt = (ev) => { const r = svg().getBoundingClientRect(); return [VB[0] + (ev.clientX - r.left) / r.width * VB[2], VB[1] + (ev.clientY - r.top) / r.height * VB[3]]; };
   const move = (k, p) => {
     const P = m[pose];
@@ -121,7 +123,7 @@ export function mountEditor(host, start, onChange) {
         }
         fix(m, m.a); fix(m, m.b); break;
       }
-      case 'hold': m.hold = +v || undefined; if (!m.hold) delete m.hold; break;
+      case 'hold': if (+v) { m.hold = 1; m.stay = 1; m.th = 1; } else { delete m.hold; delete m.stay; delete m.th; } if (m.dur) { const d = SPEED[speed()][m.hold ? 2 : 1]; if (d) m.dur = d; else delete m.dur; } break;
       case 'speed': { const d = SPEED[v][m.hold ? 2 : 1]; if (d) m.dur = d; else delete m.dur; break; }
       case 'view': if (v) m.view = v; else delete m.view; break;
       default: return;

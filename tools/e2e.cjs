@@ -58,7 +58,11 @@ const out = process.argv[2];
   const drag = async (k, dx, dy) => { const b = await p.locator(`.edstage [data-k=${k}] .dot`).boundingBox(); const x = b.x + b.width / 2, y = b.y + b.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx / 2, y + dy / 2); await p.mouse.move(x + dx, y + dy); await p.mouse.up(); };
   const ha0 = await p.evaluate(() => FW.U().neu.anim.a.ha.slice()); await drag('ha', 40, -30);
   ok(await p.evaluate((h) => FW.U().neu.anim.a.ha[0] > h[0] + 3, ha0), 'Hand nicht verschoben');
-  await tap('[data-ed=pose][data-v=b]'); await tap('[data-ed=gear][data-v=band]'); await shot('20-baukasten');
+  await tap('[data-ed=pose][data-v=b]'); await tap('[data-ed=gear][data-v=band]');
+  // Einstellungen wirken sofort auf die Vorschau, die beim Scrollen oben stehen bleibt
+  await tap('[data-ed=view][data-v=front]'); await tap('[data-ed=hold][data-v="1"]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => { const a = FW.U().neu.anim, r = document.querySelector('#nx_ed .edprev .media').getBoundingClientRect(); return a.view === 'front' && a.stay === 1 && r.bottom > 0 && r.top < innerHeight; }), 'Vorschau nicht sichtbar oder Einstellung fehlt');
+  ok((await p.$$('#nx_prev .media, #nx_ed .media')).length === 1, 'Vorschau doppelt'); await shot('20-baukasten');
   await tap('[data-a=saveex]'); ok(await p.evaluate(() => { const e = FW.S().custom[1]; return e && e.anim && e.anim.p.some((x) => x[0] === 'band'); }), 'eigene Animation nicht gespeichert');
   ok(await p.evaluate(() => !JSON.stringify(FW.S()).includes('"_p"')), 'Arbeitsdaten im Speicher');
   await p.fill('[data-c=q]', 'Außenrotation'); await tap(`.ex[data-id="${await p.evaluate(() => FW.S().custom[1].id)}"]`); // eigene Übung, nicht die eingebaute Physio-Übung await tap('[data-a=edanim]'); await drag('f', -20, 0); await tap('[data-a=edsave]');
