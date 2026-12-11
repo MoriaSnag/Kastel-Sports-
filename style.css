@@ -209,3 +209,7 @@ textarea { min-height: 84px; margin: 6px 0; font-size: 13px; }
 .edstage .hn.jt .dot { fill: #0a0a0a; stroke: var(--ac); stroke-width: 1.5; }
 .edstage .hn.jt.on .dot { fill: #fff; stroke: var(--ac); }
 .edstage .hn.mir .dot { opacity: .55; }
+.edstage .pr.band { stroke: #ff8a3d; stroke-width: 1.6; }
+.edstage .pr.gear { stroke-width: 4.5; }
+.edstage .gearf { fill: var(--ac); stroke: #0a0a0a; stroke-width: .8; }
+.edstage .near.thin, .edstage .far.thin { stroke-width: 3; }

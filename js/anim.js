@@ -378,7 +378,7 @@ export function joints(m, t) {
   const lim = (r, tg, len, dir, k, k0) => { const hn = pick(k, k0); if (!hn) return ik(r, tg, len, dir); const A = ik(r, tg, len, 1), B = ik(r, tg, len, -1); return Math.hypot(A[0][0] - hn[0], A[0][1] - hn[1]) <= Math.hypot(B[0][0] - hn[0], B[0][1] - hn[1]) ? A : B; };
   return { h, s, head, arm: lim(s, g('ha'), L.arm, eb, 'e'), arm2: lim(s, g('ha2', 'ha'), L.arm, eb, 'e2', 'e'), leg: lim(h, g('f'), L.leg, kb, 'k'), leg2: lim(h, g('f2', 'f'), L.leg, kb, 'k2', 'k'),
     raw: { ha: g('ha'), ha2: g('ha2', 'ha'), f: g('f'), f2: g('f2', 'f') }, lat: { ha: lat('ha'), ha2: lat('ha2', 'ha'), f: lat('f'), f2: lat('f2', 'f') },
-    jlat: { ha: lat('e'), ha2: lat('e2', 'e'), f: lat('k'), f2: lat('k2', 'k') } };
+    jlat: { ha: lat('e'), ha2: lat('e2', 'e'), f: lat('k'), f2: lat('k2', 'k') }, hint: { ha: pick('e'), ha2: pick('e2', 'e'), f: pick('k'), f2: pick('k2', 'k') } };
 }
 const P = (p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
 const limb = (r, j, c) => `<path class="${c}" d="M${P(r)}L${P(j[0])}L${P(j[1])}"/>`;

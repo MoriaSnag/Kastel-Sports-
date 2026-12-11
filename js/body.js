@@ -103,7 +103,16 @@ function meta(m) {
   if (m.c2 !== undefined) c2 = m.c2;
   return m._m = { an, c2, floor, grip: grip || has('db') || has('bb') || has('kb') || has('cable') || has('band') || has('wheel') };
 }
+// Baukasten-Animationen (m.ed): Punkte sind echte Positionen (Seitenebene + seitlicher Abstand in m), keine Richtungen.
+// Kein Verschieben an einen Kontaktpunkt, kein Kürzen: die 3D-Figur steht genau dort, wo der Baukasten sie zeigt.
+function edBuild(m, t) {
+  const J = joints(m, t), M = meta(m), u = B.U, ank = B.rest.foot_l.p.y / u, wr = 0.045 / u;
+  const fl = (r, foot) => (M.floor && r[1] >= 88 ? [r[0], 90 - (foot ? ank : wr)] : [r[0], r[1]]);
+  const P = { h: J.h, s: J.s, arm: fl(J.raw.ha), arm2: fl(J.raw.ha2), leg: fl(J.raw.f, 1), leg2: fl(J.raw.f2, 1), armj: J.hint.ha || J.arm[0], arm2j: J.hint.ha2 || J.arm2[0], legj: J.hint.f || J.leg[0], leg2j: J.hint.f2 || J.leg2[0] };
+  return { P, J, stand: true, M, ed: 1 };
+}
 function rebuild(m, t) {
+  if (m.ed) return edBuild(m, t);
   const J = joints(m, t), M = meta(m), u = B.U, k = { t: B.len.torso / u, a1: B.len.a1 / u, a2: B.len.a2 / u, l1: B.len.l1 / u, l2: B.len.l2 / u };
   const dir = (p, q) => { const x = q[0] - p[0], y = q[1] - p[1], d = Math.hypot(x, y) || 1; return [x / d, y / d]; };
   const add = (p, d, l) => [p[0] + d[0] * l, p[1] + d[1] * l];
@@ -147,7 +156,7 @@ function limb(side, upper, lower, end, root, target, pole, l1, l2, defPole) {
 }
 
 function pose(m, t) {
-  const { P, J, stand, M } = rebuild(m, t), b = B.bones, r = B.rest, fz = B.fz;
+  const { P, J, stand, M, ed } = rebuild(m, t), b = B.bones, r = B.rest, fz = B.fz;
   for (const n of ['spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'clavicle_l', 'clavicle_r']) b[n].quaternion.copy(r[n].l);
   // Rumpf: Drehung um die Querachse
   const ut = to3(P.s).sub(to3(P.h)).normalize(), d0 = B.shC.clone().sub(B.hipC).normalize(), ang = (v) => Math.atan2(v.z, v.y);
@@ -172,9 +181,9 @@ function pose(m, t) {
     const root = b['upperarm_' + side].getWorldPosition(new V3()), sg = Math.sign(r['upperarm_' + side].p.x), lat = J.lat[raw];
     const x = lat == null ? root.x : sg * lat, tg = to3(P['arm' + key], x), sh = to3(P.s, root.x);
     // seitliche Auslenkung: Reichweite in der Ebene entsprechend kürzen
-    const dx = x - root.x; if (Math.abs(dx) > 0.01) { const v = tg.clone().sub(sh); v.x = 0; const rr = v.length(), nr = Math.sqrt(Math.max(0, rr * rr - dx * dx)); tg.copy(sh).addScaledVector(v.normalize(), nr); tg.x = x; }
-    tg.add(root.clone().sub(sh).setX(0));
-    const jl = J.jlat && J.jlat[raw], pole = to3(P['arm' + key + 'j'], jl != null ? sg * jl : root.x + dx * 0.5 + sg * (m.el || 0)).add(root.clone().sub(sh).setX(0));
+    const dx = x - root.x; if (!ed && Math.abs(dx) > 0.01) { const v = tg.clone().sub(sh); v.x = 0; const rr = v.length(), nr = Math.sqrt(Math.max(0, rr * rr - dx * dx)); tg.copy(sh).addScaledVector(v.normalize(), nr); tg.x = x; }
+    if (!ed) tg.add(root.clone().sub(sh).setX(0));
+    const jl = J.jlat && J.jlat[raw], pole = ed ? to3(P['arm' + key + 'j'], jl != null ? sg * jl : root.x + dx * 0.5) : to3(P['arm' + key + 'j'], jl != null ? sg * jl : root.x + dx * 0.5 + sg * (m.el || 0)).add(root.clone().sub(sh).setX(0));
     const o = limb(side, 'upperarm_', 'lowerarm_', 'hand_', root, tg, pole, B.len.a1, B.len.a2, new V3(sg * 0.3, -0.2, -fz));
     const flat = M.floor && J.raw[raw][1] >= 88 && o.d2.y < -0.35;
     if (flat) { setWorldQuat(b['hand_' + side], basis(new V3(0, 0, fz), new V3(0, -1, 0), new Qn()).multiply(B.base['hand_' + side])); }
@@ -183,9 +192,9 @@ function pose(m, t) {
   for (const [side, key, raw] of [[B.near, '', 'f'], [B.far, '2', 'f2']]) {
     const root = b['thigh_' + side].getWorldPosition(new V3()), sg = Math.sign(r['thigh_' + side].p.x), lat = J.lat[raw];
     const x = lat == null ? root.x : sg * lat, tg = to3(P['leg' + key], x), hc = to3(P.h, root.x), dx = x - root.x;
-    if (Math.abs(dx) > 0.01) { const v = tg.clone().sub(hc); v.x = 0; const rr = v.length(), nr = Math.sqrt(Math.max(0, rr * rr - dx * dx)); tg.copy(hc).addScaledVector(v.normalize(), nr); tg.x = x; }
-    tg.add(root.clone().sub(hc).setX(0));
-    const jl = J.jlat && J.jlat[raw], pole = to3(P['leg' + key + 'j'], jl != null ? sg * jl : root.x + dx * 0.5 + sg * Math.abs(dx) * 0.4).add(root.clone().sub(hc).setX(0));
+    if (!ed && Math.abs(dx) > 0.01) { const v = tg.clone().sub(hc); v.x = 0; const rr = v.length(), nr = Math.sqrt(Math.max(0, rr * rr - dx * dx)); tg.copy(hc).addScaledVector(v.normalize(), nr); tg.x = x; }
+    if (!ed) tg.add(root.clone().sub(hc).setX(0));
+    const jl = J.jlat && J.jlat[raw], pole = ed ? to3(P['leg' + key + 'j'], jl != null ? sg * jl : root.x + dx * 0.5) : to3(P['leg' + key + 'j'], jl != null ? sg * jl : root.x + dx * 0.5 + sg * Math.abs(dx) * 0.4).add(root.clone().sub(hc).setX(0));
     const o = limb(side, 'thigh_', 'calf_', 'foot_', root, tg, pole, B.len.l1, B.len.l2, new V3(0, 0.2, fz));
     if (M.floor && J.raw[raw][1] >= 88 && o.d2.y < -0.62) setWorldQuat(b['foot_' + side], r['foot_' + side].q);
     out['foot' + key] = o.e;
@@ -306,5 +315,9 @@ export function initBody(finder, sex) {
 export async function setSex(sex) { if (B && B.sex === sex) return; const old = B; B = null; cache.clear(); if (old) { old.renderer.dispose(); old.renderer.forceContextLoss(); } for (const k of Object.values(_test.MOVES)) { delete k._p; delete k._fit; delete k._m; } ownReset(); document.querySelectorAll('canvas.b3.ok:not([data-live])').forEach((c) => c.classList.remove('ok')); await load(sex); }
 /** Standbild einer Übung neu zeichnen lassen (nach dem Bearbeiten ihrer Animation). */
 export function forget(id) { cache.delete(id); document.querySelectorAll(`canvas.b3[data-ex="${id}"]:not([data-live])`).forEach((c) => c.classList.remove('ok')); }
+/** Körpermaße der geladenen Figur in Bild-Einheiten (für den Baukasten), sonst null. */
+export function dims() { if (!B) return null; const u = B.U; return { U: u, torso: B.len.torso / u, a1: B.len.a1 / u, a2: B.len.a2 / u, l1: B.len.l1 / u, l2: B.len.l2 / u, sho: Math.abs(B.rest.upperarm_l.p.x), hip: Math.abs(B.rest.thigh_l.p.x), foot: B.rest.foot_l.p.y / u }; }
+/** Haltung einer Bibliotheks-Bewegung so, wie die 3D-Figur sie zeigt (2D, echte Maße) – Vorlage für den Baukasten. */
+export function realPose(m, t) { if (!B) return null; const { P, J, M } = rebuild(m, t); return { P, J, M }; }
 export const bodyState = () => ({ ready: !!B, failed, cached: cache.size });
 export const _dbg = { shoot: (e, t, w, h, turn = 0) => { shoot(e, t, w, h, turn); return B.renderer.domElement; }, B: () => B, rebuild };

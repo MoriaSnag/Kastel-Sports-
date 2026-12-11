@@ -59,6 +59,7 @@ const out = process.argv[2];
   const ha0 = await p.evaluate(() => FW.U().neu.anim.a.ha.slice()); await drag('ha', 40, -30);
   ok(await p.evaluate((h) => FW.U().neu.anim.a.ha[0] > h[0] + 3, ha0), 'Hand nicht verschoben');
   await tap('[data-ed=pose][data-v=b]'); await tap('[data-ed=gear][data-v=band]');
+  ok(await p.$('.edstage .band'), 'Band in der Bearbeitungsfigur nicht zu sehen');
   // Einstellungen wirken sofort auf die Vorschau, die beim Scrollen oben stehen bleibt
   await tap('[data-ed=view][data-v=front]'); await tap('[data-ed=hold][data-v="1"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => { const a = FW.U().neu.anim, r = document.querySelector('#nx_ed .edprev .media').getBoundingClientRect(); return a.view === 'front' && a.stay === 1 && r.bottom > 0 && r.top < innerHeight; }), 'Vorschau nicht sichtbar oder Einstellung fehlt');
@@ -69,7 +70,7 @@ const out = process.argv[2];
   ok(await p.evaluate((l) => FW.U().neu.anim.a.ha[2] > l + 0.1, l0), 'Hand von vorne nicht nach außen gezogen');
   // Arme einzeln: von vorne die zweite Hand ziehen macht sie eigenständig, die erste bleibt
   const h1 = await p.evaluate(() => JSON.stringify(FW.U().neu.anim.a.ha)); await drag('ha2', -25, -20);
-  ok(await p.evaluate((h) => { const a = FW.U().neu.anim.a; return a.ha2 && a.e2 && JSON.stringify(a.ha) === h && a.ha2[2] > 0.3; }, h1), 'zweiter Arm nicht einzeln');
+  ok(await p.evaluate((h) => { const a = FW.U().neu.anim.a; return a.ha2 && a.e2 && JSON.stringify(a.ha) === h && a.ha2[2] > 0.3; }, h1), 'zweiter Arm nicht einzeln ' + h1 + ' → ' + await p.evaluate(() => JSON.stringify(FW.U().neu.anim.a)));
   // Ellbogen ziehen dreht den Arm (Seitenansicht), Knie von vorne nach außen
   await tap('[data-ed=v2][data-v=side]'); const e0 = await p.evaluate(() => FW.U().neu.anim.a.ha.slice()); await drag('e', 0, -25);
   ok(await p.evaluate((h) => Math.hypot(FW.U().neu.anim.a.ha[0] - h[0], FW.U().neu.anim.a.ha[1] - h[1]) > 5, e0), 'Ellbogen dreht den Arm nicht');
