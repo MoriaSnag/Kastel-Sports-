@@ -13,7 +13,7 @@ const GEAR = [['floor', 'Boden'], ['bar', 'Stange'], ['bars', 'Barren'], ['ring'
   ['bandh', 'Band zwischen den Händen'], ['bandx', 'Band an Tür/Wand'], ['band', 'Band Hand–Fuß'], ['loop', 'Miniband an den Knöcheln'], ['cable', 'Kabelzug']];
 const SPEED = { 0: ['Langsam', 4, 5], 1: ['Normal', 0, 0], 2: ['Schnell', 1.4, 2] };
 const VIEWS = [['side', 'Seite'], ['front', 'Vorne'], ['back', 'Hinten'], ['top', 'Oben']];
-const HINT = { side: 'Zieh die goldenen Punkte. Ellbogen und Knie drehen den ganzen Arm bzw. das Bein.', front: 'Von vorne: Punkte nach außen, innen, oben oder unten ziehen.', back: 'Von hinten: Punkte nach außen, innen, oben oder unten ziehen.', top: 'Von oben: Punkte nach außen, innen, vorne oder hinten ziehen.' };
+const HINT = { side: 'Zieh die goldenen Punkte. Hand und Fuß bewegen nur Unterarm bzw. Unterschenkel, Ellbogen und Knie nur Oberarm bzw. Oberschenkel.', front: 'Von vorne: Punkte nach außen, innen, oben oder unten ziehen.', back: 'Von hinten: Punkte nach außen, innen, oben oder unten ziehen.', top: 'Von oben: Punkte nach außen, innen, vorne oder hinten ziehen.' };
 // Werte, die der Baukasten nicht darstellen kann (Drehen, Rundrücken, Kopf …), fallen bei der Übernahme weg
 const STRIP = ['tw', 'c', 'shr', 'hd', 'hs', 'hr', 'rt', 'el', 'an', 'c2', 'vb'];
 // Maße der Figur in Bild-Einheiten (Mann); body.js liefert die echten, sobald die 3D-Figur geladen ist
@@ -29,6 +29,8 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.sqrt(dot(a, a)), nrm = (a) => mul(a, 1 / (len(a) || 1));
 const SIDE = (k) => (k.endsWith('2') ? -1 : 1), BASE = (k) => k.replace('2', ''), ARM = (k) => k === 'ha' || k === 'ha2' || k === 'e' || k === 'e2';
 const hasFloor = (m) => m.p.some((x) => x[0] === 'floor');
+/** Vorlagen nach Namen sortiert; gleiche Namen bekommen eine Nummer, damit keine Zeile doppelt aussieht. */
+const tplList = () => { const L = moveKeys().map((k) => [k, moveName(k)]).sort((x, y) => x[1].localeCompare(y[1], 'de')), n = {}; return L.map(([k, t]) => { n[t] = (n[t] || 0) + 1; return [k, n[t] > 1 ? `${t} (${n[t]})` : t]; }); };
 
 // ---------- 3D-Modell einer Haltung ----------
 const latOf = (P, k, d) => { const v = P[k] ? P[k][2] : P[BASE(k)] && P[BASE(k)][2]; return v ?? (ARM(k) ? d.sho : d.hip); };
@@ -195,7 +197,7 @@ export function mountEditor(host, start, onChange, preview = '') {
     ${seg('pose', [['a', '① Start'], ['b', '② Ende']], pose)}
     ${seg('v2', VIEWS, vw)}
     <div class="edwrap"><svg class="figure edstage" viewBox="${VB.join(' ')}">${stage()}</svg></div>
-    <p class="hint">${HINT[vw]} Die blasse Figur ist die ${pose === 'a' ? 'Endhaltung' : 'Starthaltung'}. Oben läuft die Bewegung als Vorschau.</p>
+    <p class="hint">${HINT[vw]} Die blasse Figur ist die ${pose === 'a' ? 'Endhaltung' : 'Starthaltung'}. Die Blickrichtung gilt auch für die Vorschau oben.</p>
     <div class="row"><button class="btn ghost" data-ed="copy">${pose === 'a' ? 'Ende = Start' : 'Start = Ende'}</button><button class="btn ghost" data-ed="swap">Start ↔ Ende</button></div>
     <div id="ed_lat">${lat()}</div>
     <h3>Körper</h3><div class="chips">
@@ -204,9 +206,8 @@ export function mountEditor(host, start, onChange, preview = '') {
       <button class="chip" data-ed="flip" data-v="k">Knie andersrum</button>
       <button class="chip" data-ed="flip" data-v="e">Ellbogen andersrum</button></div>
     <h3>Geräte</h3><div class="chips">${GEAR.map(([g, t]) => `<button class="chip ${m.p.some((x) => x[0] === g) ? 'on' : ''}" data-ed="gear" data-v="${g}">${t}</button>`).join('')}</div>
-    <h3>Ablauf</h3><p class="hint">Ablauf, Tempo und Blickwinkel siehst du oben in der laufenden Figur.</p>${seg('hold', [[0, 'Hin und zurück'], [1, 'Halten']], m.hold ? 1 : 0)}${seg('speed', Object.entries(SPEED).map(([k, v]) => [k, v[0]]), speed())}
-    ${seg('view', [['', 'Von der Seite'], ['front', 'Von vorne'], ['back', 'Von hinten']], m.view || '')}
-    <label class="fld">Andere Bewegung als Vorlage nehmen<select data-ed-s="tpl"><option value="">Vorlage wählen …</option>${moveKeys().map((k) => [k, moveName(k)]).sort((x, y) => x[1].localeCompare(y[1], 'de')).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>`;
+    <h3>Ablauf</h3>${seg('hold', [[0, 'Hin und zurück'], [1, 'Halten']], m.hold ? 1 : 0)}${seg('speed', Object.entries(SPEED).map(([k, v]) => [k, v[0]]), speed())}
+    <label class="fld">Andere Bewegung als Vorlage nehmen<select data-ed-s="tpl"><option value="">Vorlage wählen …</option>${tplList().map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>`;
   const svg = () => host.querySelector('.edstage');
   const draw = () => { svg().innerHTML = stage(); host.querySelector('#ed_lat').innerHTML = lat(); };
   host.innerHTML = `${preview ? `<div class="edprev">${preview}</div>` : ''}<div class="edbody"></div>`;
@@ -220,12 +221,29 @@ export function mountEditor(host, start, onChange, preview = '') {
       const top = vw === 'top', dx = vw === 'side' ? q[0] - P.h[0] : top ? (100 - q[1]) - P.h[0] : 0, dy = top ? 0 : q[1] - P.h[1];
       P.h = [P.h[0] + dx, P.h[1] + dy]; P.s = [P.s[0] + dx, P.s[1] + dy];
     } else if (k === 's') P.s = q;
-    else if (LIMB[k]) {
-      // Ellbogen/Knie: ganzen Arm bzw. Bein um Schulter/Hüfte drehen (in der Bildebene)
-      const L = joints3(m, P, d)[k], end = LIMB[k][0], r = V(L.root), jo = V(L.j), en = V(L.end);
-      const a = Math.atan2(q[1] - r[1], q[0] - r[0]) - Math.atan2(jo[1] - r[1], jo[0] - r[0]), c = Math.cos(a), s = Math.sin(a);
-      const rot = (p) => [r[0] + (p[0] - r[0]) * c - (p[1] - r[1]) * s, r[1] + (p[0] - r[0]) * s + (p[1] - r[1]) * c];
-      P[end] = store(unV(rot(en), L.end), end, d); P[k] = store(unV(rot(jo), L.j), k, d);
+    else if (LIMB[k] || JOF[k]) {
+      // Gelenke einzeln: Ellbogen/Knie dreht nur Oberarm/Oberschenkel um Schulter/Hüfte (Unterarm/Unterschenkel behält seine Richtung),
+      // Hand/Fuß dreht nur Unterarm/Unterschenkel um Ellbogen/Knie (Ellbogen/Knie bleibt stehen)
+      const j = LIMB[k] ? k : JOF[k], end = LIMB[j][0], L = joints3(m, P, d)[j], arm = ARM(j), l2 = arm ? d.a2 : d.l2;
+      const fl = hasFloor(m), low = 90 - (arm ? 0.045 / d.U : d.foot);
+      let el = L.j, aim;
+      if (LIMB[k]) {
+        // in der Bildebene um Schulter/Hüfte drehen: die verdeckte Richtung bleibt, damit bleibt die Länge des Oberarms gleich
+        const r = V(L.root), jo = V(L.j), an = Math.atan2(q[1] - r[1], q[0] - r[0]) - Math.atan2(jo[1] - r[1], jo[0] - r[0]), c = Math.cos(an), sn = Math.sin(an);
+        el = unV([r[0] + (jo[0] - r[0]) * c - (jo[1] - r[1]) * sn, r[1] + (jo[0] - r[0]) * sn + (jo[1] - r[1]) * c], L.j);
+        aim = add(el, sub(L.e, L.j));
+      } else { aim = unV(q, L.end); if (fl && aim[1] >= 88) aim[1] = low; }
+      let w = add(el, mul(nrm(sub(aim, el)), l2)), tip = w;
+      if (fl && w[1] > low && low - el[1] <= l2) {
+        // Hand/Fuß kommt auf den Boden: Handgelenk/Knöchel auf Bodenhöhe, Richtung nach vorne/seitlich bleibt
+        const h = Math.sqrt(Math.max(0, l2 * l2 - (low - el[1]) ** 2)), hz = [w[0] - el[0], 0, w[2] - el[2]], hd = len(hz) > 1e-6 ? nrm(hz) : [1, 0, 0];
+        w = [el[0] + hd[0] * h, low, el[2] + hd[2] * h]; tip = [w[0], 90, w[2]];
+      } else if (fl && w[1] >= 88) tip = [w[0], 87.9, w[2]];
+      const old = [P[end], P[j]];
+      P[end] = store(tip, end, d); P[j] = store(el, j, d); fix(m, P, d);
+      // ganz gestreckt kann die Gelenk-Lösung Ellbogen/Knie nicht halten: diesen Schritt auslassen statt das Gelenk wandern zu lassen
+      if (len(sub(joints3(m, P, d)[j].j, el)) > 0.5) { P[end] = old[0]; P[j] = old[1]; fix(m, P, d); }
+      return;
     } else P[k] = store(unV(q, pt3(P, k, d)), k, d);
     fix(m, P, d);
   };
@@ -270,8 +288,8 @@ export function mountEditor(host, start, onChange, preview = '') {
       }
       case 'hold': if (+v) { m.hold = 1; m.stay = 1; m.th = 1; } else { delete m.hold; delete m.stay; delete m.th; } if (m.dur) { const t = SPEED[speed()][m.hold ? 2 : 1]; if (t) m.dur = t; else delete m.dur; } break;
       case 'speed': { const t = SPEED[v][m.hold ? 2 : 1]; if (t) m.dur = t; else delete m.dur; break; }
-      case 'view': if (v) m.view = v; else delete m.view; vw = v || 'side'; if (vw !== 'side' && sel === 's') sel = 'ha'; break;
-      case 'v2': vw = v; if (vw !== 'side' && sel === 's') sel = 'ha'; break;
+      // eine Blickrichtung für beides: Bearbeitungsfigur und laufende Vorschau (Oben gibt es nur zum Bearbeiten)
+      case 'v2': vw = v; if (v === 'side') delete m.view; else if (v !== 'top') m.view = v; if (vw !== 'side' && sel === 's') sel = 'ha'; break;
       default: return;
     }
     ev.preventDefault(); full(); emit(true);
