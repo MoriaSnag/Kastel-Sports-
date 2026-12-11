@@ -24,16 +24,22 @@ const out = process.argv[2];
   await tap('[data-a=tab][data-p=home]'); await tap('[data-a=start]');
   // Übersicht im Kreis: Übung öffnen, Sätze ändern, überspringen, umsortieren
   await tap('[data-a=wov]'); ok((await p.$$('.ring .rn')).length === 7, 'Kreis unvollständig'); await shot('10a-uebersicht');
-  await tap('.rn[data-i="2"]'); await tap('[data-a=wmod][data-k=sets][data-d="1"]'); await tap('[data-a=wmod][data-k=tgt][data-d="1"]'); await shot('10b-uebung-gross');
+  await tap('.olist [data-a=wedit][data-i="2"]'); await tap('[data-a=wmod][data-k=sets][data-d="1"]'); await tap('[data-a=wmod][data-k=tgt][data-d="1"]'); await shot('10b-uebung-gross');
   const o0 = await p.evaluate(() => { const it = FW.S().cur.items[2]; return [it.sets.length, it.ex]; });
   await tap('[data-a=wsk]'); ok(await p.evaluate(() => FW.S().cur.items[2].skip === 1), 'nicht übersprungen'); await tap('[data-a=wsk]');
   await tap('.sh [data-a=wmv][data-d="-1"]'); ok(await p.evaluate((x) => FW.S().cur.items[1].ex === x, o0[1]), 'nicht umsortiert');
   await tap('[data-a=close]');
   // Supersatz: nach jedem Satz zurück in die Übersicht, dort frei die nächste Übung wählen
   await tap('[data-a=wovm][data-k=set]'); ok(await p.evaluate(() => FW.S().profile.ov === 'set'), 'Supersatz-Modus nicht gesetzt');
-  await tap('.olist [data-a=wgo][data-i="0"]'); if (await p.$('[data-a=setdone]')) await tap('[data-a=setdone]'); else await tap('[data-a=hskip]');
+  await tap('.olist [data-a=wo][data-i="0"]'); if (await p.$('[data-a=setdone]')) await tap('[data-a=setdone]'); else await tap('[data-a=hskip]');
   ok(await p.$('.ring'), 'nach dem Satz nicht in der Übersicht'); ok((await txt('.olist li:nth-child(1) small')).includes('1 von'), 'Satz-Hinweis fehlt'); await shot('10c-supersatz');
-  await tap('.olist [data-a=wgo][data-i="1"]'); if (await p.$('[data-a=setdone]')) await tap('[data-a=setdone]'); else await tap('[data-a=hskip]');
+  // Übung im Kreis antippen: direkt im Training beim nächsten offenen Satz
+  await tap('.rn[data-i="1"]'); ok(await p.$('[data-a=setdone], [data-a=hstart]'), 'Kreis: nicht direkt ins Training'); ok(await p.evaluate(() => FW.S().cur.i === 1), 'Kreis: falsche Übung');
+  await tap('[data-a=wov]'); await tap('.olist [data-a=wo][data-i="0"]'); ok((await txt('.setline b')).startsWith('Satz 2 von'), 'nicht beim aktuellen Satz: ' + await txt('.setline b'));
+  ok(await p.evaluate(() => document.querySelector('#main').classList.contains('still') === false), 'Seitenwechsel als Neuaufbau markiert');
+  await tap('[data-a=stp][data-k=v][data-d="1"]'); ok(await p.evaluate(() => { const m = document.querySelector('#main'), c = m.querySelector('.wcard'), cv = m.querySelector('.wcard canvas.b3'); return m.classList.contains('still') && getComputedStyle(c).animationName === 'none' && (!cv || cv.classList.contains('ok')); }), 'Neuaufbau blinkt (Animation oder leere Figur)');
+  await tap('[data-a=stp][data-k=v][data-d="-1"]'); await tap('[data-a=wov]');
+  await tap('.olist [data-a=wo][data-i="1"]'); if (await p.$('[data-a=setdone]')) await tap('[data-a=setdone]'); else await tap('[data-a=hskip]');
   ok(await p.$('.ring'), 'Supersatz: nicht zurück'); ok(await p.evaluate(() => FW.S().cur.items.slice(0, 2).every((x) => x.sets.filter((s) => s.done).length === 1)), 'Supersatz: Sätze falsch');
   await tap('[data-a=wovm][data-k=ex]'); await tap('.rc');
   // Training: alles durchklicken
