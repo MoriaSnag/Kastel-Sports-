@@ -140,6 +140,8 @@ textarea { min-height: 84px; margin: 6px 0; font-size: 13px; }
 .cue { color: var(--mu); font-size: 14px; margin: 0 0 10px; }
 .setline { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-top: 1px solid var(--ln); padding-top: 10px; }
 .setline b { font-size: 18px; white-space: nowrap; } .setline span { color: var(--mu); font-size: 13px; text-align: right; }
+.setline em.side { font-style: normal; color: var(--ac); }
+.wait { text-align: center; color: var(--mu); font-size: 13px; margin: 12px 0 -4px; }
 .stps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 4px; }
 .stp { display: flex; align-items: center; background: var(--c2); border-radius: 16px; padding: 4px; }
 .stp button { width: 44px; height: 60px; font-size: 26px; font-weight: 700; color: var(--ac); flex: none; }
@@ -183,7 +185,7 @@ textarea { min-height: 84px; margin: 6px 0; font-size: 13px; }
 .rn.on .media { box-shadow: 0 0 0 3px var(--ac), 0 0 18px rgba(212, 175, 55, .45); } .rn.dd .media { box-shadow: 0 0 0 3px var(--ok); } .rn.sk { opacity: .38; }
 .rn i { position: absolute; left: -2px; top: -2px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--c2); color: var(--tx); font: 700 11px/20px inherit; font-style: normal; text-align: center; }
 .rn.on i { background: var(--ac); color: #1a1404; } .rn.dd i { background: var(--ok); color: #06281a; }
-.rn em { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); font: 700 10px/16px inherit; font-style: normal; padding: 0 6px; border-radius: 8px; background: var(--bg); color: var(--mu); white-space: nowrap; }
+.rn em { position: absolute; right: -4px; bottom: -2px; font: 700 10px/16px inherit; font-style: normal; padding: 0 6px; border-radius: 8px; background: var(--bg); color: var(--mu); white-space: nowrap; }
 .rn:active { transform: translate(-50%, -50%) scale(.92); }
 .rc { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 40%; aspect-ratio: 1; border-radius: 50%; background: var(--c1); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--tx); }
 .rc b { font-size: 34px; font-weight: 800; line-height: 1; } .rc b small { font-size: 16px; color: var(--mu); } .rc span { font-size: 11px; color: var(--mu); } .rc u { text-decoration: none; margin-top: 6px; font-weight: 700; font-size: 13px; color: var(--ac); }

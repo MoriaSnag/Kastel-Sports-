@@ -116,6 +116,19 @@ export const VARIANTS = [
   ['seitsprung', 'skater', 'einbeinsprung'],
   ['reverse_crunch', 'beinheben_liegend', 'knieheben_haeng', 'beinheben_haeng', 'toes_to_bar', 'scheibenwischer'],
 ];
+/** Einseitige Übungen (ein Arm oder ein Bein, Dehnung je Seite): im Training zählt jeder Satz links und rechts getrennt.
+ *  Abwechselnde Übungen (Ausfallschritte, Curls im Wechsel …) stehen bewusst nicht drin. Feld u an der Übung (0/1) überschreibt die Liste. */
+export const UNI = new Set(['einarm_liegestuetz', 'kh_schulter_1', 'einarm_klimmzug', 'kh_rudern', 'kh_trizeps_1', 'kickback',
+  'pistol_box', 'shrimp', 'pistol', 'bulgarian_kg', 'bulgarian', 'step_up', 'step_up_kh', 'einbein_bridge', 'kickback_po', 'hip_thrust_1',
+  'einbein_rdl_kg', 'einbein_rdl', 'einbein_rdl_kh', 'wadenheben_1', 'seitstuetz', 'lsit_ein', 'fl_ein', 'einbeinsprung',
+  'weltbeste', 'hueftbeuger', 'beinb_dehnen', 'quad_dehnen', 'waden_dehnen', 'po_dehnen', 'taube', 'brust_dehnen', 'schulter_dehnen', 'trizeps_dehnen',
+  'hueft_9090', 'beinb_stehend', 'beinb_liegend', 'sprunggelenk_kniend', 'couch_stretch', 'bein_schwingen', 'bein_schwingen_seit', 'eidechse',
+  'aussenrot_band', 'innenrot_band', 'aussenrot_90', 'pendel', 'nacken_seit', 'knie_brust', 'hueft_abd', 'fire_hydrant', 'bein_gestreckt',
+  'knie_strecken', 'step_down', 'einbeinstand', 'waden_exz', 'knie_wand']);
+const UNI_WORDS = /einarm|einbein|einseitig|single|one[- ]?(arm|leg)|unilateral|seitstütz|side plank|bulgar|pistol/i;
+/** Ist die Übung einseitig? Eigene Übungen ohne Angabe: nach Schlüsselwörtern im Namen. */
+export const isUni = (e) => !e ? false : e.u != null ? !!+e.u : UNI.has(e.id) || (!!e.own && UNI_WORDS.test(e.n || ''));
+
 /** Alle Varianten einer Übung (ohne sie selbst), in der Reihenfolge leicht → schwer der ersten passenden Gruppe. */
 export function variantsOf(id) {
   const out = [];
