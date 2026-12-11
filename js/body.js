@@ -267,16 +267,33 @@ function shoot(e, t, w, h, turn, zoom = w === TH ? 0.74 : 1) {
   const m = moveOf(e); setMove(m); paint(e.m);
   const hands = pose(m, t); m._p.dyn.forEach((f) => f(hands, t));
   const f = m._fit, a = ((m.cam ?? (m.view === 'front' ? 62 : m.view === 'back' ? -40 : 30)) + turn) * Math.PI / 180, el = 0.16, nx = Math.sign(B.rest['upperarm_' + B.near].p.x);
-  const asp = w / h, fov = B.cam.fov * Math.PI / 360, dist = f.r / Math.sin(fov) / Math.min(1, asp * 0.9) * zoom;
+  const asp = w / h, fov = B.cam.fov * Math.PI / 360, dist = f.r / Math.sin(fov) / Math.min(1, asp * 0.9) * (zoom === 'full' ? 1.4 : zoom);
   B.cam.aspect = asp; B.cam.updateProjectionMatrix();
-  // Ganze Figur (zoom > 1): Blickpunkt etwas tiefer, damit sie im runden Rahmen über der Satz-Anzeige steht.
-  const cy = f.c.y - (zoom > 1 ? f.r * 0.08 : 0);
-  B.cam.position.set(f.c.x + nx * Math.cos(el) * Math.cos(a) * dist, cy + Math.sin(el) * dist, f.c.z + B.fz * Math.cos(el) * Math.sin(a) * dist); B.cam.lookAt(f.c.x, cy, f.c.z);
+  B.cam.clearViewOffset();
+  B.cam.position.set(f.c.x + nx * Math.cos(el) * Math.cos(a) * dist, f.c.y + Math.sin(el) * dist, f.c.z + B.fz * Math.cos(el) * Math.sin(a) * dist); B.cam.lookAt(f.c);
   B.sun.position.set(f.c.x + nx * 2.2, f.c.y + 4.5, f.c.z + B.fz * 2.6); B.sun.target.position.copy(f.c);
   B.rim.position.set(f.c.x - nx * 3, f.c.y + 2, f.c.z - B.fz * 3); B.rim.target.position.copy(f.c);
   B.disc.scale.setScalar(Math.max(0.9, f.r * 1.05)); B.disc.position.set(f.c.x, -0.002, f.c.z);
   B.renderer.setViewport(0, H - h, w, h); B.renderer.setScissor(0, H - h, w, h); B.renderer.setScissorTest(true);
+  if (zoom === 'full') centerIn(w, h);
   B.renderer.render(B.scene, B.cam);
+}
+/** Rundes Vorschaubild: erst weit gefasst und ohne Boden malen, die Pixel von Figur und Gerät suchen, dann den Bildausschnitt
+ *  so legen, dass ihre Mitte in der Bildmitte liegt und alles in den Kreis passt (Radius 0.88 des Rahmens). */
+let scratch = null;
+function centerIn(w, h) {
+  const fl = B.floor.visible, dc = B.disc.visible; B.floor.visible = B.disc.visible = false;
+  B.renderer.render(B.scene, B.cam); B.floor.visible = fl; B.disc.visible = dc;
+  if (!scratch) scratch = document.createElement('canvas'); scratch.width = w; scratch.height = h;
+  const x = scratch.getContext('2d', { willReadFrequently: true }); x.clearRect(0, 0, w, h); x.drawImage(B.renderer.domElement, 0, 0, w, h, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data, pts = [];
+  let x0 = w, x1 = -1, y0 = h, y1 = -1;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (d[(j * w + i) * 4 + 3] > 40) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; pts.push(i, j); }
+  if (x1 < 0) return;
+  const cx = (x0 + x1 + 1) / 2, cy = (y0 + y1 + 1) / 2; let r = 4;
+  for (let k = 0; k < pts.length; k += 2) r = Math.max(r, Math.hypot(pts[k] + 0.5 - cx, pts[k + 1] + 0.5 - cy));
+  const s = r / (Math.min(w, h) / 2) / 0.88, sw = w * s, sh = h * s;
+  B.cam.setViewOffset(w, h, cx - sw / 2, cy - sh / 2, sw, sh);
 }
 function blit(cv, w, h) { const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(B.renderer.domElement, 0, 0, w, h, 0, 0, cv.width, cv.height); }
 
@@ -304,7 +321,7 @@ function paintAll(ts) {
     // data-full: ganze Figur samt Gerät mit Rand (für runde Rahmen), sonst knapp eingepasst.
     const full = 'full' in cv.dataset, key = full ? id + '#full' : id;
     let c = cache.get(key);
-    if (!c) { if (n++ >= 3) break; const m = moveOf(e); shoot(e, m.th ?? (m.hold ? 0.5 : 0.7), TH, TH, 0, full ? 1.16 : 0.74); c = document.createElement('canvas'); c.width = c.height = TH; c.getContext('2d').drawImage(B.renderer.domElement, 0, 0, TH, TH, 0, 0, TH, TH); cache.set(key, c); }
+    if (!c) { if (n++ >= 3) break; const m = moveOf(e); shoot(e, m.th ?? (m.hold ? 0.5 : 0.7), TH, TH, 0, full ? 'full' : 0.74); c = document.createElement('canvas'); c.width = c.height = TH; c.getContext('2d').drawImage(B.renderer.domElement, 0, 0, TH, TH, 0, 0, TH, TH); cache.set(key, c); }
     cv.getContext('2d').drawImage(c, 0, 0); done(cv);
   }
 }
