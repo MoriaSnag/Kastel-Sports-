@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EXERCISES } from '../js/exercises.js';
 import { GOALS, SKILLS, EQ_SETS, MUS, EQ, generate } from '../js/plans.js';
-import { kcal, metric, trend } from '../js/stats.js';
+import { kcal, metric, trend, bmr, tdee } from '../js/stats.js';
 
 const by = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 test('Übungsdaten sind vollständig', () => {
@@ -44,6 +44,10 @@ test('Kalorien, Bestwert und Trend', () => {
   assert.ok(kcal({ ...s, items: [{ ex: 'laufen', sets: [{ v: 3600, done: 1 }] }] }, 80, by) > 600);
   assert.equal(Math.round(metric(s.items[0], by.bankdruecken).v), 89);
   assert.equal(metric({ sets: [{ v: 40, done: 1 }, { v: 55, done: 1 }] }, by.plank).v, 55);
+  const pm = { kg: 80, cm: 180, age: 30, sex: 'm', act: 3 }, pf = { kg: 60, cm: 165, age: 30, sex: 'f', act: 1 };
+  assert.equal(bmr(pm), 1780); assert.equal(bmr(pf), 1320); assert.equal(tdee(pm), 2759); assert.equal(tdee(pf), 1584);
+  assert.ok(kcal(s, pf, by) < kcal(s, pm, by), 'leichter + kleiner = weniger kcal');
+  assert.equal(kcal(s, 80, by), kcal(s, { kg: 80 }, by));
   assert.equal(trend([10, 10, 10, 12, 12, 13]), 1); assert.equal(trend([12, 12, 10, 10]), -1); assert.equal(trend([10]), 0);
 });
 

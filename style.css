@@ -37,6 +37,8 @@ small { color: var(--mu); font-size: 13px; display: block; }
 .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 4px; }
 .tiles div { background: var(--c1); border-radius: 14px; padding: 12px 4px; text-align: center; font-size: 11px; color: var(--mu); }
 .tiles b { display: block; font-size: 20px; color: var(--tx); letter-spacing: -.02em; }
+.tiles.two { grid-template-columns: 1fr 1fr; }
+.row .fld input { min-width: 0; width: 100%; }
 .opt, .ex { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--c1); border-radius: var(--r); padding: 14px; margin: 8px 0; border: 1.5px solid transparent; transition: transform .1s, border-color .15s; animation: in .25s ease both; }
 .opt > i, .ex > i { font-style: normal; font-size: 26px; flex: none; color: var(--mu); }
 .opt span, .ex span, .prev span, .step span { flex: 1; min-width: 0; }

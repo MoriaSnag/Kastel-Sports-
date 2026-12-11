@@ -74,7 +74,7 @@ const PAGES = {};
 
 // ---------- Heute ----------
 PAGES.home = () => {
-  const p = active(), gear = `<button class="ic" data-a="go" data-p="profile">⚙</button>`;
+  const p = active(), gear = `<button class="ic" data-a="go" data-p="profile" aria-label="Profil">👤</button>`;
   if (!p) return head('Kastel Sports', '', gear) + `
     <section class="hero"><div class="logo">KS</div><h2>Dein Training, dein Plan.</h2>
     <p>Wähle ein Ziel, bekomme einen passenden Trainingsplan und lass dich Satz für Satz durchs Training führen.</p>
@@ -91,7 +91,8 @@ PAGES.home = () => {
       <button class="btn ghost" data-a="go" data-p="plan" data-id="${p.id}">Plan anpassen</button>
     </section>
     <section class="tiles"><div><b>${wk.length}</b>Einheiten</div><div><b>${Math.round(sum((s) => s.dur) / 60)}</b>Minuten</div><div><b>${sum((s) => s.kcal)}</b>kcal</div><div><b>${sum(ST.load)}</b>Belastung</div></section>
-    <p class="hint">Diese Woche · Belastung = Anstrengung × Minuten</p>`;
+    <p class="hint">Diese Woche · Belastung = Anstrengung × Minuten</p>
+    ${S.profile.cm ? '' : `<button class="banner" data-a="go" data-p="profile">👤 Profil anlegen<small>Größe, Alter, Aktivität – für genauere kcal</small></button>`}`;
 };
 
 // ---------- Ziel-Auswahl ----------
@@ -198,13 +199,27 @@ PAGES.session = () => {
 };
 
 // ---------- Profil ----------
-PAGES.profile = () => head('Einstellungen', 'home') + `
-  <section class="card"><label class="fld">Körpergewicht in kg<input type="number" inputmode="decimal" value="${S.profile.kg}" data-c="kg"></label><p class="hint">Wird nur für die Kalorien-Schätzung gebraucht.</p>
-  <label class="fld chk"><input type="checkbox" ${S.profile.sound ? 'checked' : ''} data-c="sound"> Signaltöne für Timer und Pausen</label>
-  <label class="fld">Figur in den Animationen<select data-c="fig"><option value="m" ${S.profile.fig === 'f' ? '' : 'selected'}>Mann</option><option value="f" ${S.profile.fig === 'f' ? 'selected' : ''}>Frau</option></select></label></section>
+PAGES.profile = () => {
+  const P = S.profile, ok = P.cm && P.age && P.sex, act = P.act || 2;
+  const num = (k, lbl, v) => `<label class="fld">${lbl}<input type="number" inputmode="decimal" value="${v || ''}" placeholder="–" data-c="pnum" data-k="${k}"></label>`;
+  return head('Profil', 'home') + `
+  <section class="card"><h3>Dein Körper</h3>
+  <div class="seg">${[['m', 'Mann'], ['f', 'Frau']].map(([v, t]) => `<button data-a="psex" data-v="${v}" class="${P.sex === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+  <div class="row">${num('age', 'Alter', P.age)}${num('cm', 'Größe in cm', P.cm)}${num('kg', 'Gewicht in kg', P.kg)}</div>
+  <p class="lead">Wie aktiv bist du im Alltag?</p>
+  <div class="seg">${[1, 2, 3, 4, 5].map((l) => `<button data-a="pact" data-v="${l}" class="${act === l ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <p class="hint">${ST.ACT[act - 1]}</p></section>
+  <section class="card"><h3>Dein Energiebedarf</h3>
+  <div class="tiles two"><div><b>${ST.bmr(P).toLocaleString('de-DE')}</b>kcal Grundumsatz</div><div><b>${ST.tdee(P).toLocaleString('de-DE')}</b>kcal pro Tag</div></div>
+  <p class="hint">${ok ? 'Grundumsatz = was dein Körper in Ruhe verbraucht. Pro Tag = mit deinem Alltag und Sport zusammen.' : 'Trag Geschlecht, Alter und Größe ein, dann werden die Werte genauer.'}
+  Beim Training zählt die App nur die kcal, die du <b>zusätzlich</b> verbrennst. Alles bleibt eine Schätzung (etwa ±20 %).</p></section>
+  <section class="card"><h3>Einstellungen</h3>
+  <label class="fld chk"><input type="checkbox" ${P.sound ? 'checked' : ''} data-c="sound"> Signaltöne für Timer und Pausen</label>
+  <label class="fld">Figur in den Animationen<select data-c="fig"><option value="m" ${P.fig === 'f' ? '' : 'selected'}>Mann</option><option value="f" ${P.fig === 'f' ? 'selected' : ''}>Frau</option></select></label></section>
   <section class="card"><h3>Sicherung</h3><p class="hint">Alles liegt nur auf diesem Gerät. Mit dem Code kannst du deine Daten sichern oder auf ein anderes Gerät bringen.</p>
   <button class="btn" data-a="export">Sicherungs-Code kopieren</button><textarea id="code" placeholder="Code hier einfügen …"></textarea><button class="btn ghost" data-a="import">Code laden</button></section>
   <button class="btn ghost danger" data-a="reset">Alles zurücksetzen</button><p class="hint">Kastel Sports ${VERSION} · 3D-Figur: Quaternius (CC0) · three.js (MIT)</p>`;
+};
 
 // ---------- Übungs-Blatt ----------
 function closeSheet() { sheet.className = ''; sheet.innerHTML = ''; }
@@ -324,7 +339,7 @@ PAGES.finish = () => {
 };
 function saveWorkout() {
   const c = cur(), s = { id: 's' + c.start.toString(36), date: c.start, plan: c.pname, name: c.name, dur: Math.round((c.end - c.start) / 1000), rpe: c.rpe, items: c.items.map((it) => ({ ex: it.ex, t: it.t, sets: it.sets.map((x) => ({ v: x.v, w: x.w, done: x.done })) })) };
-  s.kcal = ST.kcal(s, S.profile.kg, BY);
+  s.kcal = ST.kcal(s, S.profile, BY);
   const prs = s.items.filter((it) => { const m = ST.metric(it, BY[it.ex]), old = ST.series(S.log, it.ex, BY); return m && old.length && old[0].unit === m.unit && m.v > Math.max(...old.map((x) => x.v)) * 1.001; }).map((it) => X(it.ex).n);
   S.log.push(s);
   const p = plan(c.plan);
@@ -436,13 +451,15 @@ const A = {
   wend: () => go('finish'), wquit: () => go('home'),
   rpe: (d) => { cur().rpe = +d.v; save(); render(); },
   wsave: saveWorkout,
+  psex: (d) => { S.profile.sex = d.v; if (!S.profile.figSet) { S.profile.fig = d.v; setSex(d.v); } save(); render(); },
+  pact: (d) => { S.profile.act = +d.v; save(); render(); },
   wdrop: () => { if (confirm('Dieses Training verwerfen?')) { S.cur = null; save(); go('home'); } },
 };
 const C = {
   pname: (el) => { plan(U.arg.id).name = el.value.trim() || 'Plan'; }, dname: (el) => { curDay().name = el.value.trim() || 'Tag'; },
   item: (el, d) => { const it = curDay().items[+d.i]; let v = Math.max(0, parseFloat(el.value.replace(',', '.')) || 0); if (d.k === 'tgt' && isMin(it)) v *= 60; if (d.k === 'sets') v = Math.max(1, Math.min(20, Math.round(v))); it[d.k] = v; },
   filter: (el, d) => { U.f[d.k] = el.value; $('#liblist').innerHTML = libList(); return 1; },
-  kg: (el) => { S.profile.kg = Math.max(30, Math.min(250, parseFloat(el.value.replace(',', '.')) || 75)); }, sound: (el) => { S.profile.sound = el.checked ? 1 : 0; }, fig: (el) => { S.profile.fig = el.value; setSex(el.value); },
+  pnum: (el, d) => { const [lo, hi, def] = { kg: [30, 250, 75], cm: [120, 230, 0], age: [12, 100, 0] }[d.k], v = parseFloat(el.value.replace(',', '.')); S.profile[d.k] = v ? Math.round(Math.max(lo, Math.min(hi, v)) * (d.k === 'kg' ? 10 : 1)) / (d.k === 'kg' ? 10 : 1) : def; }, sound: (el) => { S.profile.sound = el.checked ? 1 : 0; }, fig: (el) => { S.profile.fig = el.value; S.profile.figSet = 1; setSex(el.value); },
   win: (el, d) => { cur().in[d.k] = Math.max(0, parseFloat(el.value.replace(',', '.')) || 0); return 1; },
 };
 document.addEventListener('click', (ev) => {
