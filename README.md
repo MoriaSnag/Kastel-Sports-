@@ -47,6 +47,7 @@ Die 3D-Figur stammt von Quaternius (Universal Animation Library, CC0), three.js 
 ## Fahrplan (Wünsche des Nutzers)
 - [x] v0.1/0.2: Ziele, Planvorschlag, Anpassen, Bibliothek, Begleitung mit Timer, Auswertung, Figuren-Animation
 - [x] v0.3: einheitliche 3D-Animation für jede Übung mit Geräten, Trainings-Übersicht im Kreis (überspringen, umsortieren, ändern), eigene Übungen mit Animation aus der Beschreibung
+- [x] v0.16: Voreingestellte Pausen nach Kategorie und Stufe (ACSM, NSCA, Meta-Analysen)
 - [x] v0.12: Übersicht zuerst, Pause muss ablaufen, einseitige Übungen links/rechts getrennt, ganze Figuren in der Übersicht
 - [ ] Animationen verfeinern (Griffhaltung, Zwischenhaltungen für Burpee/Muscle-up), freier Bewegungs-Baukasten
 - [ ] Ernährungs-/Kalorien-Tracker als **eigene** App (später)

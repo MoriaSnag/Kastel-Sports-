@@ -149,27 +149,66 @@ const T = {
 const SPLIT = { 2: 'AB', 3: 'ABC', 4: 'ULUL', 5: ['PUSH', 'PULL', 'LEGS', 'U', 'L'], 6: ['PUSH', 'PULL', 'LEGS', 'PUSH', 'PULL', 'LEGS'] };
 const CARDIO_MIN = [0, 20, 30, 40];
 
+/** Pausen in Sekunden je Kategorie für [–, Einsteiger, Fortgeschritten, Profi].
+ *  Grundlage: ACSM Position Stand 2009, NSCA Essentials (4. Aufl.), Grgic 2017/2018, Schoenfeld 2016,
+ *  Singer 2024 (Meta-Analyse Hypertrophie), Buchheit & Laursen 2013 (HIIT), ACSM 2011 (Dehnen).
+ *  Kraft: je erfahrener/schwerer, desto länger. Zirkel/HIIT/Animal: je fitter, desto kürzer. */
+export const REST = {
+  kraftMain: [0, 120, 180, 210], kraftAcc: [0, 90, 120, 150],
+  grund: [0, 90, 120, 150], iso: [0, 60, 75, 90], skill: [0, 120, 150, 180],
+  fit: [0, 60, 75, 90], zirkel: [0, 45, 30, 30], hiit: [0, 60, 30, 15], plyo: [0, 60, 90, 120],
+  animal: [0, 45, 30, 30], mob: [0, 10, 10, 10], physio: [0, 30, 30, 45], cardio: [0, 0, 0, 0],
+};
+/** Zuschlag, wenn die Übung für die gewählte Stufe schwer ist (nur Kraft-Kategorien). */
+const HARD_REST = 30;
+
+/** Pausen-Kategorie einer Übung im Plan (kind = main/acc/iso/core, goal = Ziel-Id). */
+export function restCat(ex, kind = 'acc', goal = 'muskel') {
+  const p = ex.p || '';
+  if (p === 'physio') return 'physio';
+  if (p === 'cardio') return 'cardio';
+  if (p === 'mob') return 'mob';
+  if (p === 'animal') return 'animal';
+  if (p === 'hiit') return 'hiit';
+  if (p === 'plyo') return 'plyo';
+  if (p.startsWith('skill')) return 'skill';
+  if (goal === 'fett') return 'zirkel';
+  if (goal === 'fit') return 'fit';
+  if (kind === 'iso' || kind === 'core') return 'iso';
+  if (goal === 'kraft') return kind === 'main' ? 'kraftMain' : 'kraftAcc';
+  if (ex.t) return 'fit';
+  return 'grund';
+}
+
+/** Voreingestellte Pause (s) nach Kategorie und Stufe. */
+export function restFor(ex, lvl = 2, kind = 'acc', goal = 'muskel') {
+  const c = restCat(ex, kind, goal), l = Math.min(3, Math.max(1, lvl || 2));
+  let r = REST[c][l];
+  if (['kraftMain', 'kraftAcc', 'grund', 'iso', 'skill'].includes(c) && ex.l >= l && ex.l > 1) r += HARD_REST;
+  return r;
+}
+
 /** Standard-Vorgabe für eine einzelne Übung (auch beim Hinzufügen von Hand). */
 export function defItem(ex, lvl = 2, kind = 'acc', goal = 'muskel') {
-  const it = { ex: ex.id, t: ex.t, sets: 3, tgt: 10, w: 0, rest: 90 };
-  if (ex.p === 'physio') return Object.assign(it, ex.t ? { sets: 2, tgt: [0, 30, 40, 45][lvl], rest: 15 } : { sets: 3, tgt: [0, 12, 15, 15][lvl], rest: 30 });
+  const it = { ex: ex.id, t: ex.t, sets: 3, tgt: 10, w: 0, rest: restFor(ex, lvl, kind, goal) };
+  if (ex.p === 'physio') return Object.assign(it, ex.t ? { sets: 2, tgt: [0, 30, 40, 45][lvl] } : { sets: 3, tgt: [0, 12, 15, 15][lvl] });
   if (ex.t) {
-    if (ex.p === 'cardio') Object.assign(it, { sets: 1, tgt: CARDIO_MIN[lvl] * 60, rest: 0 });
-    else if (ex.p === 'mob') Object.assign(it, { sets: 2, tgt: 45, rest: 10 });
-    else if (ex.p === 'animal') Object.assign(it, { sets: 3, tgt: [0, 20, 30, 40][lvl], rest: 30 });
-    else if (ex.p === 'hiit') Object.assign(it, { sets: 4, tgt: 30, rest: 30 });
-    else if (ex.p.startsWith('skill')) Object.assign(it, { sets: 5, tgt: ex.l >= lvl ? 10 : 20, rest: 90 });
-    else Object.assign(it, { tgt: ex.l >= lvl && ex.l > 1 ? 25 : [0, 30, 45, 60][lvl], rest: 60 });
+    if (ex.p === 'cardio') Object.assign(it, { sets: 1, tgt: CARDIO_MIN[lvl] * 60 });
+    else if (ex.p === 'mob') Object.assign(it, { sets: 2, tgt: 45 });
+    else if (ex.p === 'animal') Object.assign(it, { sets: 3, tgt: [0, 20, 30, 40][lvl] });
+    else if (ex.p === 'hiit') Object.assign(it, { sets: 4, tgt: 30 });
+    else if (ex.p.startsWith('skill')) Object.assign(it, { sets: 5, tgt: ex.l >= lvl ? 10 : 20 });
+    else Object.assign(it, { tgt: ex.l >= lvl && ex.l > 1 ? 25 : [0, 30, 45, 60][lvl] });
     return it;
   }
   const hard = ex.c === 'c' && ex.l >= lvl && ex.l > 1;
-  if (goal === 'kraft') Object.assign(it, kind === 'main' ? { sets: 5, tgt: 5, rest: 180 } : kind === 'core' ? { tgt: 12, rest: 60 } : { tgt: 8, rest: 120 });
-  else if (goal === 'fett') Object.assign(it, { tgt: 15, rest: 30 });
-  else if (goal === 'calis') Object.assign(it, kind === 'main' ? { sets: 4, tgt: 8, rest: 120 } : kind === 'core' ? { tgt: 12, rest: 60 } : { tgt: 10, rest: 90 });
-  else if (goal === 'fit') Object.assign(it, { tgt: 12, rest: 60 });
-  else Object.assign(it, kind === 'main' ? { sets: lvl > 1 ? 4 : 3, tgt: 8, rest: 120 } : kind === 'iso' ? { tgt: 12, rest: 60 } : kind === 'core' ? { tgt: 15, rest: 45 } : { tgt: 10, rest: 90 });
+  if (goal === 'kraft') Object.assign(it, kind === 'main' ? { sets: 5, tgt: 5 } : kind === 'core' ? { tgt: 12 } : { tgt: 8 });
+  else if (goal === 'fett') Object.assign(it, { tgt: 15 });
+  else if (goal === 'calis') Object.assign(it, kind === 'main' ? { sets: 4, tgt: 8 } : kind === 'core' ? { tgt: 12 } : { tgt: 10 });
+  else if (goal === 'fit') Object.assign(it, { tgt: 12 });
+  else Object.assign(it, kind === 'main' ? { sets: lvl > 1 ? 4 : 3, tgt: 8 } : kind === 'iso' ? { tgt: 12 } : kind === 'core' ? { tgt: 15 } : { tgt: 10 });
   if (hard) it.tgt = Math.min(it.tgt, ex.l === 3 ? 5 : kind === 'main' ? 6 : 10);
-  if (ex.p === 'plyo' || ex.p === 'hiit') Object.assign(it, { tgt: 12, rest: 45 });
+  if (ex.p === 'plyo' || ex.p === 'hiit') Object.assign(it, { tgt: 12 });
   return it;
 }
 
@@ -210,8 +249,8 @@ export function generate(o, all) {
     const take = (p, n, off, kind) => { const r = []; for (let k = 0; r.length < Math.min(n, p.length); k++) { const e = p[(off + k) % p.length]; if (!r.some((x) => x.ex === e.id)) r.push(defItem(e, lvl, kind, 'fit')); } return r; };
     for (let d = 0; d < o.days; d++) days.push({ name: 'Animal ' + 'ABC'[d % 3], items: [
       ...take(ls('warm'), 2, d * 2).map((it) => Object.assign(it, { sets: 1, rest: 15 })),
-      ...take(ls('walk'), 4, d * 2).map((it) => Object.assign(it, { sets: 3, rest: 30 }, it.t ? { tgt: [0, 20, 30, 40][lvl] } : { tgt: 8 })),
-      ...take(ls('jump'), 3, d * 2).map((it) => Object.assign(it, { sets: 3, rest: 45 }, it.t ? { tgt: [0, 20, 25, 30][lvl] } : { tgt: [0, 6, 8, 10][lvl] }))] });
+      ...take(ls('walk'), 4, d * 2).map((it) => Object.assign(it, { sets: 3, rest: REST.animal[lvl] }, it.t ? { tgt: [0, 20, 30, 40][lvl] } : { tgt: 8 })),
+      ...take(ls('jump'), 3, d * 2).map((it) => Object.assign(it, { sets: 3, rest: REST.plyo[lvl] }, it.t ? { tgt: [0, 20, 25, 30][lvl] } : { tgt: [0, 6, 8, 10][lvl] }))] });
   } else if (o.goal === 'beweglich') {
     const want = { unten: ['quad', 'beinb', 'po', 'waden', 'ruecken_u', 'ganz'], oben: ['schulter', 'brust', 'trizeps', 'unterarm', 'ruecken_u', 'bauch', 'ganz'] }[F.id];
     const pool = all.filter((e) => e.p === 'mob' && ok(e) && (!want || want.includes(e.m)));
@@ -262,7 +301,7 @@ export function generate(o, all) {
     for (let d = 0; d < o.days; d++) {
       const items = []; day = new Set();
       if (eq.has('none') && by.handgelenke && ['hs', 'pl', 'ls'].includes(F.id)) items.push(Object.assign(defItem(by.handgelenke, lvl), { sets: 1, tgt: 60 }));
-      ch.slice(st, st + 2).reverse().forEach((e, i) => { if (e.l > lvl && !e.p.startsWith('skill')) e = pick(e.p) || e; if (items.some((x) => x.ex === e.id)) return; used.add(e.id); day.add(e.id); const it = defItem(e, lvl, 'main', 'calis'); if (!e.t) it.tgt = i ? 8 : 5, it.sets = 4; else it.tgt = i ? 20 : 10; it.rest = 120; items.push(it); });
+      ch.slice(st, st + 2).reverse().forEach((e, i) => { if (e.l > lvl && !e.p.startsWith('skill')) e = pick(e.p) || e; if (items.some((x) => x.ex === e.id)) return; used.add(e.id); day.add(e.id); const it = defItem(e, lvl, 'main', 'calis'); if (!e.t) it.tgt = i ? 8 : 5, it.sets = 4; else it.tgt = i ? 20 : 10; items.push(it); });
       const rest = F.id === 'pistol' ? (d % 2 ? ['push_h', 'pull_v', 'core'] : ['dip push_v', 'pull_h', 'core_s']) : (d % 2 ? ['pull_h', 'push_v', 'lunge', 'core_s'] : ['push_h dip', 'pull_v', 'knee', 'core']);
       rest.forEach((p) => { const e = pick(p); if (e) items.push(defItem(e, lvl, p.startsWith('core') ? 'core' : 'acc', 'calis')); });
       days.push({ name: SKILLS[F.id].n + ' ' + 'ABCDEF'[d % 2], items });
