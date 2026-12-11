@@ -1,6 +1,6 @@
 // Formwerk – Oberfläche. Seiten werden als HTML-Text gebaut, Klicks laufen über data-a.
 import { EXERCISES } from './exercises.js';
-import { MUS, MUSF, EQ, CAT, ZONE, LVL, EQ_SETS, GOALS, SKILLS, generate, defItem, variantsOf, isUni, musclesOf, inGroup } from './plans.js';
+import { MUS, MUSF, EQ, CAT, ZONE, LVL, EQ_SETS, GOALS, SKILLS, generate, defItem, variantsOf, isUni, musclesOf, inGroup, overlap } from './plans.js';
 import * as ST from './stats.js';
 import { S, load, save, exportCode, importCode, reset } from './store.js';
 import { figure, figInit, guess, moveName, moveOf, moveByKey, moveKeyOf } from './anim.js';
@@ -8,7 +8,7 @@ import { initBody, setSex, bodyState, forget, dims, realPose, paintNow } from '.
 import { mountEditor, fromMove, setBody } from './editor.js';
 setBody({ dims, realPose });
 
-const VERSION = '0.14.0';
+const VERSION = '0.15.0';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -310,6 +310,9 @@ const isU = (it) => it.sets.some((x) => x.sd);
 const nSets = (it) => isU(it) ? Math.ceil(it.sets.length / 2) : it.sets.length;
 const nDone = (it) => { const d = it.sets.filter((x) => x.done).length; return isU(it) ? Math.floor(d / 2) : d; };
 const resting = () => { const c = cur(); return !!(c && c.rest && c.rest > Date.now()); };
+/** Gesperrt, solange die Pause läuft – außer die Übung beansprucht ganz andere Muskeln als die, nach der die Pause läuft
+ *  (overlap aus plans.js: 0 = weder Haupt- noch mitarbeitende Muskeln gemeinsam). */
+const blocked = (it) => { const c = cur(); return resting() && (!c.restEx || overlap(X(it.ex), X(c.restEx)) > 0); };
 function lastSets(id) { for (let i = S.log.length - 1; i >= 0; i--) { const it = S.log[i].items.find((x) => x.ex === id); if (it && it.sets.some((x) => x.done)) return it.sets.filter((x) => x.done); } return null; }
 function startWorkout() {
   const p = active(), di = p.next % p.days.length, d = p.days[di];
@@ -331,7 +334,7 @@ function logSet(v) {
   if (it.sets[k].sd === 'l' && nk >= 0 && it.sets[nk].sd === 'r') { c.rest = 0; seek(c.i); save(); render(); return toast('Jetzt die rechte Seite'); }
   const more = nk >= 0, nx = more ? c.i : nextOpen(c.i);
   if (nx < 0) { c.rest = 0; save(); return go('finish'); }
-  c.rest = it.rest ? Date.now() + it.rest * 1000 : 0; c.restAll = it.rest; c.beeped = 0;
+  c.rest = it.rest ? Date.now() + it.rest * 1000 : 0; c.restAll = it.rest; c.restEx = it.ex; c.beeped = 0;
   seek(nx); save();
   // Zurück zur Übersicht: nach jedem Satz (Supersätze), nach jeder fertigen Übung oder nie.
   const ov = S.profile.ov || 'ex';
@@ -341,7 +344,7 @@ PAGES.workout = () => {
   const c = cur(); if (!c) return PAGES.home();
   const it = c.items[c.i], e = X(it.ex), k = setIdx(it), l = lastSets(it.ex), n = c.items.length, done = it.sets.filter((x) => x.done), sd = k >= 0 && it.sets[k].sd;
   // Solange die Pause läuft, lässt sich kein neuer Satz eintragen. Ist sie vorbei, baut tick() die Seite neu auf.
-  const rs = resting(), lock = rs ? ' disabled' : '', wait = rs ? '<p class="wait">Erst die Pause ablaufen lassen – dann geht es weiter.</p>' : '';
+  const rs = blocked(it), lock = rs ? ' disabled' : '', wait = rs ? '<p class="wait">Erst die Pause ablaufen lassen – dann geht es weiter.</p>' : '';
   const stp = (key, v, step, unit) => `<div class="stp"><button data-a="stp" data-k="${key}" data-d="${-step}">−</button><label><input type="number" inputmode="decimal" value="${v}" data-c="win" data-k="${key}"><small>${unit}</small></label><button data-a="stp" data-k="${key}" data-d="${step}">＋</button></div>`;
   let body;
   if (it.skip) body = `<p class="ok skp">Übersprungen</p><button class="btn" data-a="wsk" data-i="${c.i}">Doch machen</button><button class="btn big" data-a="wnext">${nextOpen(c.i) < 0 ? 'Training abschließen' : 'Nächste Übung'}</button>`;
@@ -367,13 +370,15 @@ PAGES.wover = () => {
   const n = c.items.length, dn = c.items.filter((x) => !x.skip && setIdx(x) < 0).length, R = n > 10 ? 43 : 40, sz = n <= 6 ? 26 : n <= 9 ? 21 : n <= 12 ? 17 : 14;
   const sets = (x) => `${nDone(x)}/${nSets(x)}`;
   const left = (x) => { const d = nDone(x), o = nSets(x) - d; return `${d} von ${nSets(x)} Sätzen${isU(x) ? ' je Seite' : ''} · ${o ? o + ' übrig' : 'fertig ✓'}`; };
-  const fresh = c.items.every((x) => !x.sets.some((s) => s.done));
+  const fresh = c.items.every((x) => !x.sets.some((s) => s.done)), rs = resting();
+  // Mitte: während der Pause groß der Pausen-Timer, sonst Fortschritt und Weiter-Knopf.
+  const mid = rs ? `<div class="rc rp"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle id="restring" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg><span>Pause</span><b id="restc">${fmt((c.rest - Date.now()) / 1000)}</b><div><button data-a="rsub">−15</button><button data-a="radd">+15</button></div></div>`
+    : `<button class="rc" data-a="wback"><b>${dn}<small>/${n}</small></b><span>Übungen fertig</span><u>${fresh ? `Start mit ${c.i + 1} ▶` : setIdx(c.items[c.i]) >= 0 ? `Weiter mit ${c.i + 1} ▶` : 'Weiter ▶'}</u></button>`;
   const ov = S.profile.ov || 'ex', ovb = (k, t) => `<button class="${ov === k ? 'on' : ''}" data-a="wovm" data-k="${k}">${t}</button>`;
   return `<header class="hd w"><button class="ic" data-a="wback">‹</button><h1>${esc(c.name)}</h1><b id="wclock">${fmt((Date.now() - c.start) / 1000)}</b></header>
-    <div id="rest" class="rest" style="display:none"><div><small>Pause</small><b id="restt">0:00</b></div><div class="rbar"><i id="restbar"></i></div><button data-a="rsub">−15 s</button><button data-a="radd">+15 s</button></div>
     <div class="ring" style="--sz:${sz}%">${c.items.map((x, i) => { const a = (i / n) * Math.PI * 2 - Math.PI / 2; return `<button class="rn ${itState(x, i, c)}" style="left:${50 + Math.cos(a) * R}%;top:${50 + Math.sin(a) * R}%" data-a="wo" data-i="${i}">${media(X(x.ex), '', 1)}<i>${i + 1}</i><em>${x.skip ? '–' : sets(x)}</em></button>`; }).join('')}
-      <button class="rc" data-a="wback"><b>${dn}<small>/${n}</small></b><span>Übungen fertig</span><u>${fresh ? `Start mit ${c.i + 1} ▶` : setIdx(c.items[c.i]) >= 0 ? `Weiter mit ${c.i + 1} ▶` : 'Weiter ▶'}</u></button></div>
-    <p class="hint">Tippe eine Übung an, um direkt beim nächsten offenen Satz weiterzumachen. Mit ✎ änderst du Sätze, Wiederholungen, Gewicht und Pause, überspringst oder ziehst vor.</p>
+      ${mid}</div>
+    <p class="hint">Tippe eine Übung an: Dort startest du sie, änderst Sätze, Wiederholungen, Gewicht und Pause, überspringst oder ziehst vor. Während einer Pause lassen sich nur Übungen für andere Muskeln starten.</p>
     <p class="ovl">Zurück zur Übersicht nach …</p><div class="seg sm">${ovb('set', 'jedem Satz')}${ovb('ex', 'jeder Übung')}${ovb('no', 'nie')}</div>
     <p class="hint">${ov === 'set' ? 'Für Supersätze: nach jedem Satz hierher und die nächste Übung frei wählen, z. B. abwechselnd 1 und 2.' : ov === 'ex' ? 'Ist eine Übung fertig, wählst du hier, womit es weitergeht.' : 'Das Training läuft der Reihe nach durch.'}</p>
     <ol class="olist">${c.items.map((x, i) => `<li class="${itState(x, i, c)}"><div data-a="wo" data-i="${i}"><b>${i + 1}. ${esc(X(x.ex).n)}</b><small>${x.skip ? 'übersprungen' : `${left(x)} · ${tgt(x)}${x.w0 ? ' · ' + kg(x.w0) + ' kg' : ''}`}</small></div><button class="ic" data-a="wedit" data-i="${i}" aria-label="Übung anpassen">✎</button><button class="ic" data-a="wmv" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'}>↑</button><button class="ic" data-a="wmv" data-i="${i}" data-d="1" ${i < n - 1 ? '' : 'disabled'}>↓</button></li>`).join('')}</ol>
@@ -384,14 +389,15 @@ function woSheet(i) {
   const row = (k, label, val, step) => `<div class="mrow"><span>${label}</span><div class="stp sm"><button data-a="wmod" data-i="${i}" data-k="${k}" data-d="${-step}">−</button><label><b>${val}</b></label><button data-a="wmod" data-i="${i}" data-k="${k}" data-d="${step}">＋</button></div></div>`;
   U.wo = i;
   openSheet(`${media(e, 'anim')}<h2>${esc(e.n)}</h2><div class="chips">${tags(e)}</div><p class="cue">${esc(e.h || '')}</p>
+    ${it.skip || !open ? '' : blocked(it) ? `<button class="btn big" id="wgob" data-a="wgo" data-i="${i}" disabled>Start nach der Pause · <span id="restw">${fmt((c.rest - Date.now()) / 1000)}</span></button><p class="hint">Gleiche Muskeln wie die letzte Übung – erst die Pause ablaufen lassen.</p>`
+      : `<button class="btn big" data-a="wgo" data-i="${i}">Jetzt diese Übung ▶</button>${resting() ? '<p class="hint">Andere Muskeln als die letzte Übung – geht auch während der Pause.</p>' : ''}`}
     ${row('sets', `Sätze${isU(it) ? ' <small>je Seite</small>' : ''}${dn ? ` <small>(${isU(it) ? nDone(it) : dn} erledigt)</small>` : ''}`, ns, 1)}
     ${it.t ? row('tgt', 'Dauer je Satz', fmt(it.tgt), isMin(it) ? 60 : 5) : row('tgt', 'Wiederholungen', it.tgt, 1)}
     ${it.t ? '' : row('w', own ? 'Zusatzgewicht' : 'Gewicht', kg(it.w0 || 0) + ' kg', 2.5)}
     ${row('rest', 'Pause danach', fmt(it.rest || 0), 15)}
     <div class="row">${i ? `<button class="btn ghost" data-a="wmv" data-i="${i}" data-d="-1">↑ Früher</button>` : ''}${i < c.items.length - 1 ? `<button class="btn ghost" data-a="wmv" data-i="${i}" data-d="1">↓ Später</button>` : ''}</div>
     ${!dn && variantsOf(it.ex).length ? `<button class="btn ghost" data-a="wvars" data-i="${i}">⇄ Variante wählen</button>` : ''}
-    <button class="btn ghost" data-a="wsk" data-i="${i}">${it.skip ? 'Doch machen' : 'Heute überspringen'}</button>
-    ${it.skip || !open ? '' : `<button class="btn big" data-a="wgo" data-i="${i}">Jetzt diese Übung ▶</button>`}`);
+    <button class="btn ghost" data-a="wsk" data-i="${i}">${it.skip ? 'Doch machen' : 'Heute überspringen'}</button>`);
 }
 const RPE = ['', 'sehr leicht', 'sehr leicht', 'leicht', 'leicht', 'mittel', 'mittel', 'anstrengend', 'hart', 'sehr hart', 'alles gegeben'];
 PAGES.finish = () => {
@@ -418,7 +424,15 @@ function saveWorkout() {
 function tick() {
   const c = cur(); if (!c || (U.page !== 'workout' && U.page !== 'wover')) return;
   const now = Date.now(), cl = $('#wclock'); if (cl) cl.textContent = fmt((now - c.start) / 1000);
-  const r = $('#rest');
+  const r = $('#rest'), rc = $('#restc'), rw = $('#restw');
+  if (c.rest && (rc || rw)) {
+    const left = Math.max(0, (c.rest - now) / 1000);
+    if (rc) { rc.textContent = fmt(Math.ceil(left)); $('#restring').style.strokeDashoffset = 100 - Math.max(0, Math.min(100, left / (c.restAll || 1) * 100)); }
+    if (rw) rw.textContent = fmt(Math.ceil(left));
+    if (!r) { const s = Math.ceil(left); if (left > 0 && s <= 3 && c.beeped !== s) { c.beeped = s; beep([440], 0.07); } }
+  }
+  // Übersicht: Pause vorbei → Mitte und offenes Menü neu aufbauen.
+  if (!r && c.rest && c.rest <= now) { c.rest = 0; beep([880, 880]); save(); const sh = sheet.querySelector('[data-a=wgo], #wgob'); render(); if (sh && U.wo != null) woSheet(U.wo); }
   if (r) {
     const left = (c.rest - now) / 1000;
     if (c.rest && left > 0) {
@@ -515,16 +529,16 @@ const A = {
   // Training
   start: startWorkout, resume: () => { S.cur.end = 0; go('workout'); },
   stp: (d) => { const c = cur(); c.in[d.k] = Math.max(0, Math.round((+c.in[d.k] + +d.d) * 100) / 100); save(); render(); },
-  setdone: () => { if (resting()) return; beep([784]); logSet(cur().in.v); },
-  hstart: () => { if (resting()) return; const c = cur(); c.hold = Date.now(); c.hgoal = 0; c.hb = 0; save(); beep([660]); render(); },
+  setdone: () => { if (blocked(cur().items[cur().i])) return; beep([784]); logSet(cur().in.v); },
+  hstart: () => { if (blocked(cur().items[cur().i])) return; const c = cur(); c.hold = Date.now(); c.hgoal = 0; c.hb = 0; save(); beep([660]); render(); },
   hstop: () => { const c = cur(); logSet(Math.max(1, Math.round((Date.now() - c.hold) / 1000))); },
-  hskip: () => { if (!resting()) logSet(cur().items[cur().i].tgt); },
+  hskip: () => { if (!blocked(cur().items[cur().i])) logSet(cur().items[cur().i].tgt); },
   // Pause: verlängern oder verkürzen, aber nicht einfach überspringen.
   radd: () => { const c = cur(); if (!c.rest) return; c.rest += 15000; c.restAll += 15; save(); tick(); }, rsub: () => { const c = cur(); if (!c.rest) return; c.rest -= 15000; save(); tick(); },
   wjump: (d) => { seek(+d.i); save(); render(); },
   wov: () => go('wover'), wback: () => { const c = cur(); if (setIdx(c.items[c.i]) < 0) { const nx = nextOpen(c.i); if (nx >= 0) seek(nx); } go('workout'); },
-  // Übung antippen: geht direkt zum nächsten offenen Satz; fertige oder übersprungene Übungen öffnen die Einstellungen.
-  wo: (d) => setIdx(cur().items[+d.i]) >= 0 ? A.wgo(d) : woSheet(+d.i), wedit: (d) => woSheet(+d.i), wovm: (d) => { S.profile.ov = d.k; save(); render(); }, wgo: (d) => { seek(+d.i); save(); go('workout'); },
+  // Übung antippen (Kreis oder Liste): Menü mit Einstellungen und „Jetzt diese Übung“ – gesperrt während der Pause, außer andere Muskeln.
+  wo: (d) => woSheet(+d.i), wedit: (d) => woSheet(+d.i), wovm: (d) => { S.profile.ov = d.k; save(); render(); }, wgo: (d) => { const it = cur().items[+d.i]; if (blocked(it)) return toast('Erst die Pause ablaufen lassen'); seek(+d.i); save(); go('workout'); },
   wsk: (d) => { const c = cur(), i = +d.i; c.items[i].skip = c.items[i].skip ? 0 : 1; if (i === c.i) seek(i); save(); const sh = sheet.className; render(); if (sh) woSheet(i); },
   wmv: (d) => { const c = cur(), l = c.items, i = +d.i, j = i + +d.d; if (j < 0 || j >= l.length) return; const me = l[c.i]; [l[i], l[j]] = [l[j], l[i]]; c.i = l.indexOf(me); save(); const sh = sheet.className; render(); if (sh) woSheet(j); },
   wmod: (d) => {
