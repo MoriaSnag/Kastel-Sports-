@@ -33,12 +33,12 @@ const out = process.argv[2];
   // Supersatz: nach jedem Satz zurück in die Übersicht, dort frei die nächste Übung wählen
   await tap('[data-a=wovm][data-k=set]'); ok(await p.evaluate(() => FW.S().profile.ov === 'set'), 'Supersatz-Modus nicht gesetzt');
   await tap('.olist [data-a=wo][data-i="0"]'); ok(await p.$('.sh [data-a=wgo]'), 'Übung antippen: kein Menü'); await tap('.sh [data-a=wgo]'); if (await p.$('[data-a=setdone]')) await tap('[data-a=setdone]'); else await tap('[data-a=hskip]');
-  ok(await p.$('.ring'), 'nach dem Satz nicht in der Übersicht'); ok(await p.$('.rc.rp #restc'), 'Pause nicht in der Mitte'); await shot('10c-pause-mitte'); ok((await txt('.olist li:nth-child(1) small')).includes('1 von'), 'Satz-Hinweis fehlt'); await shot('10c-supersatz');
+  ok(await p.$('.ring'), 'nach dem Satz nicht in der Übersicht'); ok(await p.$('.rc.rp #restc'), 'Pause nicht in der Mitte'); await shot('10c-pause-mitte'); await p.evaluate(() => scrollTo(0, 420)); await shot('10c2-pause-liste'); await p.evaluate(() => scrollTo(0, 0)); ok((await txt('.olist li:nth-child(1) small')).includes('1 von'), 'Satz-Hinweis fehlt'); await shot('10c-supersatz');
   // Während der Pause: gleiche Muskeln gesperrt, andere Muskeln dürfen starten
   const mx = await p.evaluate(async () => { const { overlap } = await import('./js/plans.js'), c = FW.S().cur; return { other: c.items.findIndex((x) => overlap(FW.X(x.ex), FW.X(c.restEx)) === 0) }; });
   await tap('.rn[data-i="0"]'); ok(await p.$('.sh #wgob[disabled]'), 'Start trotz Pause möglich (gleiche Übung)'); await shot('10d-pause-gesperrt'); await tap('[data-a=close]');
   ok(!(await p.$('[data-a=rskip]')), 'Pause lässt sich noch überspringen');
-  if (mx.other >= 0) { await tap(`.rn[data-i="${mx.other}"]`); ok(await p.$('.sh [data-a=wgo]:not([disabled])'), 'andere Muskeln trotz Pause gesperrt'); await tap('[data-a=close]'); }
+  if (mx.other >= 0) { ok(await p.$(`.rn.fr[data-i="${mx.other}"]`), 'freie Übung nicht hervorgehoben'); ok(!(await p.$('.rn.fr[data-i="0"]')), 'gesperrte Übung hervorgehoben'); await tap(`.rn[data-i="${mx.other}"]`); ok(await p.$('.sh [data-a=wgo]:not([disabled])'), 'andere Muskeln trotz Pause gesperrt'); await tap('[data-a=close]'); }
   await tap('.rn[data-i="1"]'); const free1 = await p.$('.sh [data-a=wgo]:not([disabled])'); if (!free1) { await p.evaluate(() => { FW.S().cur.rest = Date.now() + 200; }); await p.waitForTimeout(900); ok(await p.$('.sh [data-a=wgo]:not([disabled])'), 'nach der Pause nicht frei'); }
   await tap('.sh [data-a=wgo]'); ok(await p.$('[data-a=setdone]:not([disabled]), [data-a=hstart]:not([disabled])'), 'Kreis: nicht ins Training'); ok(await p.evaluate(() => FW.S().cur.i === 1), 'Kreis: falsche Übung');
   await p.evaluate(() => { FW.S().cur.rest = 0; });

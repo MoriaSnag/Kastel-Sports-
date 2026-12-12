@@ -229,3 +229,6 @@ textarea { min-height: 84px; margin: 6px 0; font-size: 13px; }
 .chip.sub { background: #3a3220; color: var(--ac2); box-shadow: inset 0 0 0 1px var(--ac); }
 .mureg { margin: 10px 0 -4px; font-size: 12px; font-weight: 700; color: var(--mu); text-transform: uppercase; letter-spacing: .06em; }
 .hint .chip { display: inline-block; padding: 2px 8px; font-size: 11px; vertical-align: 1px; }
+/* Während der Pause startbare Übungen: dezent gestrichelt grün (fertige Übungen sind durchgehend grün) */
+.rn.fr .media { outline: 2px dashed rgba(61, 220, 151, .6); outline-offset: 3px; }
+.olist li.fr:not(.on) { border-left: 3px dashed rgba(61, 220, 151, .6); } .olist .frt { font-style: normal; color: var(--ok); opacity: .85; }
