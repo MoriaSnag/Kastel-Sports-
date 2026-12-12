@@ -190,6 +190,10 @@ export const REST = {
   fit: [0, 60, 75, 90], zirkel: [0, 45, 30, 30], hiit: [0, 60, 30, 15], plyo: [0, 60, 90, 120],
   animal: [0, 45, 30, 30], mob: [0, 10, 10, 10], physio: [0, 30, 30, 45], cardio: [0, 0, 0, 0],
 };
+/** Anspruchsvolle Calisthenics-Skills, die im Muster als Grundübung laufen (Drücken/Ziehen/Beine/Rumpf),
+ *  aber nahe am Maximum und technisch fordernd sind: Pause wie Skills. */
+export const SKILL_X = new Set(['pistol', 'pistol_box', 'shrimp', 'hspu_wand', 'hspu_frei', 'pseudo_planche_pu',
+  'einarm_liegestuetz', 'archer_liegestuetz', 'einarm_klimmzug', 'archer_klimmzug', 'explosiv_klimmzug', 'dragon_flag', 'nordic']);
 /** Zuschlag, wenn die Übung für die gewählte Stufe schwer ist (nur Kraft-Kategorien). */
 const HARD_REST = 30;
 
@@ -202,7 +206,7 @@ export function restCat(ex, kind = 'acc', goal = 'muskel') {
   if (p === 'animal') return 'animal';
   if (p === 'hiit') return 'hiit';
   if (p === 'plyo') return 'plyo';
-  if (p.startsWith('skill')) return 'skill';
+  if (p.startsWith('skill') || SKILL_X.has(ex.id)) return 'skill';
   if (goal === 'fett') return 'zirkel';
   if (goal === 'fit') return 'fit';
   if (kind === 'iso' || kind === 'core') return 'iso';
