@@ -54,6 +54,7 @@ Die 3D-Figuren stammen von Quaternius (Universal Base Characters und Universal A
 - [x] v0.16: Voreingestellte Pausen nach Kategorie und Stufe (ACSM, NSCA, Meta-Analysen)
 - [x] v0.18: Pistol Squats, Handstand-Liegestütze, One-Arm-Übungen u. a. bekommen Skill-Pausen
 - [x] v0.20: Onboarding beim ersten Öffnen (Über dich, Ziel, Training bisher, Fitness-Check, Level → Plan), Fitness-Check mit Level 1–3 aus vier Grundübungen (überspringbar, Erinnerung nach 6 Wochen), neue Startseite „Heute“ mit einer Hauptaktion und Wochenleiste, vier Tabs Heute · Training (Pläne, Übungen, Skills) · Fortschritt · Ich, neue Pläne übernehmen Level/Tage/Geräte aus dem Profil
+- [x] v0.21: Geräte individuell – Ort (Zuhause ohne Stangen, Fitnesspark mit Stange und Dip-Stangen, Studio mit allen gängigen Geräten) plus optionale Zusatzgeräte (Widerstandsbänder, Theraband/Miniband, Plyo-Box, Faszienrolle, Kurzhanteln …); neu: 5 Faszienrollen-Übungen, Box Squats, Depth Jumps
 - [x] v0.19.1: Studio (einfarbig) als Standard, sechs Hauttöne für Sportlich
 - [x] v0.19: Menschliche Figuren statt Gliederpuppe (Haut, Haare, Sportkleidung), Aussehen im Profil wählbar (Sportlich, Studio, Gliederpuppe)
 - [ ] Animationen verfeinern (Griffhaltung, Zwischenhaltungen für Burpee/Muscle-up), freier Bewegungs-Baukasten

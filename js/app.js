@@ -1,6 +1,6 @@
 // Formwerk – Oberfläche. Seiten werden als HTML-Text gebaut, Klicks laufen über data-a.
 import { EXERCISES } from './exercises.js';
-import { MUS, MUSF, EQ, CAT, ZONE, LVL, EQ_SETS, GOALS, SKILLS, generate, defItem, variantsOf, isUni, musclesOf, inGroup, overlap } from './plans.js';
+import { MUS, MUSF, EQ, CAT, ZONE, LVL, EQ_SETS, EQ_EXTRA, eqOf, placeOf, canDo, GOALS, SKILLS, generate, defItem, variantsOf, isUni, musclesOf, inGroup, overlap } from './plans.js';
 import * as ST from './stats.js';
 import * as LV from './level.js';
 import { S, load, save, exportCode, importCode, reset } from './store.js';
@@ -9,7 +9,7 @@ import { initBody, setSex, setLook, SKINS, bodyState, forget, dims, realPose, pa
 import { mountEditor, fromMove, setBody } from './editor.js';
 setBody({ dims, realPose });
 
-const VERSION = '0.20.0';
+const VERSION = '0.21.0';
 /** Aussehen der 3D-Figur aus dem Profil (später: eigene Farben für Haut, Haare, Kleidung unter my). */
 const lookFor = (v, sk) => (v === 'puppe' ? { style: 'puppe' } : { style: 'mensch', look: v || 'studio', my: v === 'sport' ? { skin: (SKINS[sk ?? 2] || SKINS[2])[0] } : {} });
 const $ = (q) => document.querySelector(q);
@@ -131,15 +131,23 @@ PAGES.home = () => {
 // ---------- Onboarding & Fitness-Check ----------
 // Erstes Öffnen: Willkommen → Über dich → Ziel → Training bisher → Fitness-Check (überspringbar) → Level + Plan.
 // Den Check gibt es auch einzeln (PAGES.check, aus „Ich“ oder dem Hinweis auf „Heute“).
-const defTests = () => { const l = lastCheck(); return Object.fromEntries(LV.AREAS.map((a) => { const o = l && l.tests && l.tests[a.id]; return [a.id, { ex: o ? o.ex : a.id === 'pull' && S.profile.set === 'nix' ? 'australian' : a.v[0].ex, v: 0, kg: o ? o.kg || 0 : 0 }]; })); };
+const defTests = () => { const l = lastCheck(); return Object.fromEntries(LV.AREAS.map((a) => { const o = l && l.tests && l.tests[a.id]; return [a.id, { ex: o ? o.ex : a.id === 'pull' && S.profile.set && !eqOf(S.profile.set, S.profile.extra).includes('bar') ? 'australian' : a.v[0].ex, v: 0, kg: o ? o.kg || 0 : 0 }]; })); };
 const ob = () => S.ob || (S.ob = { step: 0, tests: defTests(), mode: 'onb' });
 const obDots = (n) => `<div class="obdots">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div><p class="obstep">Schritt ${n} von 5${n === 4 ? ' · kann übersprungen werden' : ''}</p>`;
 const obHead = (t, st) => `<header class="hd">${st > 0 ? `<button class="ic" data-a="obstep" data-s="${st - 1}" aria-label="Zurück">‹</button>` : ''}<h1>${t}</h1></header>`;
 const seg = (k, l, v, base = 0) => `<div class="seg">${l.map((t, i) => `<button data-a="oset" data-k="${k}" data-v="${i + base}" class="${v === i + base ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+// Ort (Grundausstattung) + optionale Zusatzgeräte. act = Aktion für den Ort, tog = Aktion für ein Zusatzgerät.
+const PLACE_IC = { heim: '🏠', park: '🌳', studio: '🏋️' };
+function eqPick(set, extra, act, tog, title = 'Wo trainierst du?') {
+  const pl = placeOf(set), base = pl ? pl.eq : [], x = EQ_EXTRA.filter((k) => !base.includes(k));
+  return `<p class="lead">${title}</p><div class="grid3">${EQ_SETS.map((s) => `<button class="opt sm place ${pl && pl.id === s.id ? 'on' : ''}" data-a="${act}" data-k="set" data-v="${s.id}" data-id="${s.id}"><i>${PLACE_IC[s.id]}</i><span><b>${s.n}</b><small>${s.d}</small></span></button>`).join('')}</div>
+  ${pl ? `<p class="lead">Zusätzliche Geräte <span class="opt-l">optional</span></p><p class="hint left">${pl.id === 'studio' ? 'Im Studio rechnen wir mit allen gängigen Geräten. Hast du noch etwas anderes?' : 'Was hast du ' + (pl.id === 'park' ? 'außer Stange und Dip-Stangen dabei' : 'zu Hause') + '? Alles, was du antippst, kommt in deine Pläne.'}</p>
+  <div class="chips">${x.map((k) => `<button class="chip ${(extra || []).includes(k) ? 'on' : ''}" data-a="${tog}" data-id="${k}">${EQ[k]}</button>`).join('')}</div>` : ''}`;
+}
 const routineBlock = (P) => `
   <p class="lead">Wie oft trainierst du gerade?</p>${seg('freq', LV.FREQ, P.freq)}
   <p class="lead">Seit wann trainierst du regelmäßig?</p>${seg('exp', LV.EXP, P.exp)}
-  <p class="lead">Wo trainierst du?</p><div class="grid2">${EQ_SETS.map((x) => `<button class="opt sm ${P.set === x.id ? 'on' : ''}" data-a="oset" data-k="set" data-v="${x.id}"><span><b>${x.n}</b><small>${x.d}</small></span></button>`).join('')}</div>
+  ${eqPick(P.set, P.extra, 'oset', 'oxtra')}
   <p class="lead">Wie viele Tage pro Woche willst du trainieren?</p>${seg('days', ['2', '3', '4', '5', '6'], P.days, 2)}`;
 const bodyBlock = (P) => `
   <label class="fld">Wie heißt du?<input value="${esc(P.name || '')}" placeholder="Dein Vorname" data-c="oname" autocomplete="given-name"></label>
@@ -147,8 +155,8 @@ const bodyBlock = (P) => `
   <div class="row">${[['age', 'Alter'], ['cm', 'Größe in cm'], ['kg', 'Gewicht in kg']].map(([k, l]) => `<label class="fld">${l}<input type="number" inputmode="decimal" value="${P[k] || ''}" placeholder="–" data-c="pnum" data-k="${k}"></label>`).join('')}</div>`;
 /** Eine Test-Zeile: Figur, Variante, Eingabe (± und Zahl), bei kg zusätzlich das Gewicht. */
 function testRow(a) {
-  const t = ob().tests[a.id], vt = LV.variant(a.id, t.ex), e = X(vt.ex), studio = S.profile.set === 'studio';
-  const vs = a.v.filter((x) => !x.gym || studio || x.ex === t.ex);
+  const t = ob().tests[a.id], vt = LV.variant(a.id, t.ex), e = X(vt.ex), have = eqOf(S.profile.set, S.profile.extra);
+  const vs = a.v.filter((x) => !x.gym || canDo(X(x.ex), have) || x.ex === t.ex);
   const inp = (k, v, step, lbl) => `<div class="stp"><button data-a="otstep" data-k="${a.id}" data-f="${k}" data-d="-${step}">−</button><input type="number" inputmode="decimal" value="${v || ''}" placeholder="0" data-c="otv" data-k="${a.id}" data-f="${k}" aria-label="${lbl}"><button data-a="otstep" data-k="${a.id}" data-f="${k}" data-d="${step}">＋</button></div>`;
   return `<div class="test ${t.v ? 'set' : ''}"><div class="th"><button data-a="otest" data-k="${a.id}">${media(e)}</button><span><b>${esc(e.n)}</b><small>${a.n} · ${LV.UNIT[vt.u]}</small></span>${vt.u === 'kg' ? '' : inp('v', t.v, vt.u === 's' ? 5 : 1, 'Ergebnis')}</div>
     ${vt.u === 'kg' ? `<div class="row kgrow"><label>kg</label>${inp('kg', t.kg, 2.5, 'Gewicht')}<label>Wdh</label>${inp('v', t.v, 1, 'Wiederholungen')}</div>` : ''}
@@ -217,8 +225,8 @@ function obCommit(plan) {
 }
 /** Plan-Assistent mit Werten aus dem Profil: Level, Tage, Ausstattung und schwächster Bereich sind schon gesetzt. */
 function wizFromProfile() {
-  const P = S.profile, set = EQ_SETS.find((x) => x.id === P.set), c = lastCheck();
-  return { step: 0, goal: P.goal || null, focus: null, lvl: P.lvl || LV.levelFromRoutine(P.freq || 0, P.exp || 0), days: P.days || 3, set: set ? set.id : 'nix', eq: set ? [...set.eq] : [], pre: P.freq != null, weak: c && c.weak || null };
+  const P = S.profile, set = placeOf(P.set), c = lastCheck(), extra = [...(P.extra || [])];
+  return { step: 0, goal: P.goal || null, focus: null, lvl: P.lvl || LV.levelFromRoutine(P.freq || 0, P.exp || 0), days: P.days || 3, set: set ? set.id : 'heim', extra, eq: eqOf(set ? set.id : 'heim', extra), pre: P.freq != null, weak: c && c.weak || null };
 }
 
 // ---------- Ziel-Auswahl ----------
@@ -232,8 +240,7 @@ PAGES.wizard = () => {
     ${w.pre ? `<p class="hint left">Aus deinem Profil übernommen – ändere hier nur, was für diesen Plan anders sein soll.</p>` : ''}
     <p class="lead">Dein Stand</p><div class="seg">${[1, 2, 3].map((l) => `<button data-a="wset" data-k="lvl" data-v="${l}" class="${w.lvl === l ? 'on' : ''}">${LVL[l]}</button>`).join('')}</div>
     <p class="lead">Trainingstage pro Woche</p><div class="seg">${[2, 3, 4, 5, 6].map((l) => `<button data-a="wset" data-k="days" data-v="${l}" class="${w.days === l ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <p class="lead">Was hast du zur Verfügung?</p><div class="grid2">${EQ_SETS.map((s) => `<button class="opt sm ${w.set === s.id ? 'on' : ''}" data-a="weq" data-id="${s.id}"><span><b>${s.n}</b><small>${s.d}</small></span></button>`).join('')}</div>
-    <div class="chips">${Object.keys(EQ).filter((k) => k !== 'none').map((k) => `<button class="chip ${w.eq.includes(k) ? 'on' : ''}" data-a="wtog" data-id="${k}">${EQ[k]}</button>`).join('')}</div>
+    ${eqPick(w.set, w.extra, 'weq', 'wtog')}
     <button class="btn big" data-a="wstep" data-s="3">Plan vorschlagen</button>`;
   else {
     const p = generate({ ...w, done: S.skills }, all()); U.draft = p;
@@ -618,12 +625,13 @@ const curDay = () => { const p = plan(U.arg.id); return p.days[Math.min(U.arg.da
 const A = {
   tab: (d) => go(d.p), go: (d) => go(d.p, d.id ? { id: d.id } : U.page === 'lib' && d.p === 'plan' ? U.arg.pick : {}),
   close: closeSheet, ex: (d) => exSheet(d.id),
-  wiz: () => { S.wiz = S.profile.freq != null ? { ...wizFromProfile(), goal: null } : S.wiz && S.wiz.eq ? { ...S.wiz, step: 0 } : { step: 0, goal: null, focus: null, lvl: 1, days: 3, set: 'nix', eq: [] }; go('wizard'); },
+  wiz: () => { S.wiz = S.profile.freq != null ? { ...wizFromProfile(), goal: null } : S.wiz && S.wiz.extra ? { ...S.wiz, step: 0 } : { step: 0, goal: null, focus: null, lvl: 1, days: 3, set: 'heim', extra: [], eq: [] }; go('wizard'); },
   // Onboarding & Fitness-Check
   obstep: (d) => { ob().step = +d.s; save(); render(); main.scrollTop = 0; },
   obimp: () => { U.imp = !U.imp; render(); },
   ogoal: (d) => { S.profile.goal = d.id; ob().step = 3; save(); render(); main.scrollTop = 0; },
-  oset: (d) => { const P = S.profile; if (d.k === 'set') { P.set = d.v; const t = S.ob && S.ob.tests; if (t && d.v === 'nix' && t.pull.ex === 'klimmzug') t.pull.ex = 'australian'; } else P[d.k] = +d.v; if (d.k === 'freq') P.act = Math.min(5, +d.v + 1); save(); render(); },
+  oxtra: (d) => { const P = S.profile, q = P.extra || (P.extra = []), i = q.indexOf(d.id); i < 0 ? q.push(d.id) : q.splice(i, 1); save(); render(); },
+  oset: (d) => { const P = S.profile; if (d.k === 'set') { P.set = d.v; const t = S.ob && S.ob.tests; if (t && !eqOf(d.v, P.extra).includes('bar') && t.pull.ex === 'klimmzug') t.pull.ex = 'australian'; } else P[d.k] = +d.v; if (d.k === 'freq') P.act = Math.min(5, +d.v + 1); save(); render(); },
   otvar: (d) => { const t = ob().tests[d.k]; t.ex = d.id; t.v = 0; save(); render(); },
   otstep: (d) => { const t = ob().tests[d.k], f = d.f || 'v'; t[f] = Math.max(0, Math.round(((+t[f] || 0) + +d.d) * 10) / 10); save(); render(); },
   otest: (d) => { if (!U.tt || U.tt.k !== d.k) U.tt = null; testSheet(d.k); },
@@ -641,8 +649,8 @@ const A = {
   wgoal: (d) => { const g = GOALS.find((x) => x.id === d.id); Object.assign(S.wiz, { goal: d.id, focus: g.focus.length === 1 ? g.focus[0].id : null, step: g.focus.length === 1 ? (S.wiz.pre ? 3 : 2) : 1 }); render(); main.scrollTop = 0; },
   wfocus: (d) => { Object.assign(S.wiz, { focus: d.id, step: S.wiz.pre ? 3 : 2 }); render(); main.scrollTop = 0; },
   wset: (d) => { S.wiz[d.k] = +d.v; render(); },
-  weq: (d) => { S.wiz.set = d.id; S.wiz.eq = [...EQ_SETS.find((s) => s.id === d.id).eq]; render(); },
-  wtog: (d) => { const q = S.wiz.eq, i = q.indexOf(d.id); i < 0 ? q.push(d.id) : q.splice(i, 1); S.wiz.set = ''; render(); },
+  weq: (d) => { const w = S.wiz; w.set = d.id; w.eq = eqOf(w.set, w.extra); render(); },
+  wtog: (d) => { const w = S.wiz, q = w.extra || (w.extra = []), i = q.indexOf(d.id); i < 0 ? q.push(d.id) : q.splice(i, 1); w.eq = eqOf(w.set, q); render(); },
   wtake: () => { S.plans.push(U.draft); S.active = U.draft.id; if (S.wiz && S.wiz.goal) S.profile.goal = S.profile.goal || S.wiz.goal; save(); go('home'); toast('Plan übernommen'); },
   newplan: () => { const p = { id: 'p' + Date.now().toString(36), name: 'Mein Plan', info: 'Eigener Plan', next: 0, days: [{ name: 'Tag 1', items: [] }] }; S.plans.push(p); if (!S.active) S.active = p.id; save(); go('plan', { id: p.id }); },
   pickday: (d) => { active().next = +d.i; save(); closeSheet(); render(); },

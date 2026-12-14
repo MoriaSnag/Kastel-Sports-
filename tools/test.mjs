@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EXERCISES } from '../js/exercises.js';
-import { GOALS, SKILLS, EQ_SETS, MUS, MUSF, EQ, generate, musclesOf, overlap, inGroup, defItem, restFor, REST, SKILL_X } from '../js/plans.js';
+import { GOALS, SKILLS, EQ_SETS, EQ_EXTRA, eqOf, eqLabel, canDo, MUS, MUSF, EQ, generate, musclesOf, overlap, inGroup, defItem, restFor, REST, SKILL_X } from '../js/plans.js';
+const STUDIO = EQ_SETS.find((s) => s.id === 'studio').eq;
 import { kcal, metric, trend, bmr, tdee } from '../js/stats.js';
 
 const by = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
@@ -42,11 +43,11 @@ test('jede Kombination liefert einen brauchbaren Plan', () => {
   assert.ok(n > 400);
 });
 test('Calisthenics bleibt beim Körpergewicht, Studio-Pläne nutzen Gewichte', () => {
-  const c = generate({ goal: 'calis', focus: 'grund', lvl: 2, eq: EQ_SETS[3].eq, days: 3 }, EXERCISES);
+  const c = generate({ goal: 'calis', focus: 'grund', lvl: 2, eq: STUDIO, days: 3 }, EXERCISES);
   assert.ok(c.days.every((d) => d.items.every((i) => by[i.ex].c === 'c')));
-  const m = generate({ goal: 'muskel', focus: 'auto', lvl: 2, eq: EQ_SETS[3].eq, days: 3 }, EXERCISES);
+  const m = generate({ goal: 'muskel', focus: 'auto', lvl: 2, eq: STUDIO, days: 3 }, EXERCISES);
   assert.ok(m.days[0].items.filter((i) => by[i.ex].e !== 'none').length >= 4);
-  const k = generate({ goal: 'kraft', focus: 'auto', lvl: 2, eq: EQ_SETS[3].eq, days: 3 }, EXERCISES);
+  const k = generate({ goal: 'kraft', focus: 'auto', lvl: 2, eq: STUDIO, days: 3 }, EXERCISES);
   assert.deepEqual([k.days[0].items[0].sets, k.days[0].items[0].tgt], [5, 5]);
 });
 test('Skill-Plan richtet sich nach abgehakten Stufen', () => {
@@ -84,7 +85,7 @@ test('Jede Übung hat eine eigene 3D-Bewegung, Beschreibungen finden die passend
 
 test('Recovery-Plan bleibt locker: nur Physio, Mobility und leichte Ausdauer', () => {
   for (const focus of ['aktiv', 'mobil']) {
-    const p = generate({ goal: 'recovery', focus, lvl: 2, eq: EQ_SETS[3].eq, days: 4 }, EXERCISES);
+    const p = generate({ goal: 'recovery', focus, lvl: 2, eq: STUDIO, days: 4 }, EXERCISES);
     for (const d of p.days) for (const i of d.items) assert.ok(['mob', 'cardio', 'physio'].includes(by[i.ex].p), focus + ': ' + i.ex);
     for (const d of p.days) for (const i of d.items) if (by[i.ex].p === 'cardio') assert.ok(i.tgt <= 30 * 60 && by[i.ex].id !== 'laufen');
   }
@@ -163,7 +164,7 @@ test('Pausen richten sich nach Kategorie und Stufe', () => {
   assert.equal(restFor(ex('squat', 3), 2, 'main', 'kraft'), 210, 'schwere Übung +30 s');
   assert.equal(defItem(sq, 3, 'main', 'kraft').rest, 210);
   for (const g of GOALS) for (const f of g.focus) for (const lvl of [1, 2, 3]) {
-    const p = generate({ goal: g.id, focus: f.id, lvl, eq: EQ_SETS[3].eq, days: 3 }, EXERCISES);
+    const p = generate({ goal: g.id, focus: f.id, lvl, eq: STUDIO, days: 3 }, EXERCISES);
     for (const d of p.days) for (const it of d.items) assert.ok(it.rest >= 0 && it.rest <= 240, g.id + '/' + f.id + ' ' + it.ex + ' Pause ' + it.rest);
   }
   assert.ok(Object.values(REST).every((r) => r.length === 4));
@@ -202,4 +203,28 @@ test('Plan mit schwächstem Bereich bekommt je Tag eine Übung mehr', () => {
   const o = { goal: 'calis', focus: 'grund', lvl: 2, days: 3, eq: ['bar', 'dip'] };
   const a = generate(o, EXERCISES), b = generate({ ...o, weak: 'pull' }, EXERCISES);
   a.days.forEach((d, i) => assert.equal(b.days[i].items.length, d.items.length + 1));
+});
+
+test('Geräte: Ort + Zusatzgeräte, Bänder austauschbar, Faszienrolle und Box im Plan', () => {
+  assert.deepEqual(EQ_SETS.map((s) => s.id), ['heim', 'park', 'studio']);
+  assert.deepEqual(eqOf('heim', []), []); assert.deepEqual(eqOf('park', ['band']).sort(), ['band', 'bar', 'dip']); assert.deepEqual(eqOf('nix', ['kh']), ['kh']);
+  assert.equal(eqLabel('heim', []), 'Zuhause'); assert.equal(eqLabel('park', ['rolle']), 'Fitnesspark + Faszienrolle'); assert.equal(eqLabel('studio', ['bar', 'ring']), 'Fitnessstudio + Ringe');
+  for (const k of EQ_EXTRA) assert.ok(EQ[k], k);
+  for (const e of EXERCISES) assert.ok(EQ[e.e], e.id + ': unbekanntes Gerät ' + e.e);
+  const by = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
+  assert.ok(canDo(by.aussenrot_band, ['band']) && canDo(by.band_rudern, new Set(['thera'])) && canDo(by.liegestuetz, []) && !canDo(by.box_jump, []) && !canDo(by.klimmzug, ['band']));
+  // Zuhause ohne Zusatzgeräte: keine Stange, keine Box, keine Rolle
+  for (const g of GOALS) for (const f of g.focus) {
+    const p = generate({ goal: g.id, focus: f.id, lvl: 3, set: 'heim', extra: [], days: 4 }, EXERCISES);
+    for (const d of p.days) for (const it of d.items) assert.equal(by[it.ex].e, 'none', [g.id, f.id, it.ex].join('/'));
+  }
+  // mit Faszienrolle beginnen Mobility- und Recovery-Tage mit der Rolle
+  for (const [goal, focus] of [['beweglich', 'unten'], ['beweglich', 'ganz'], ['recovery', 'mobil']]) {
+    const p = generate({ goal, focus, lvl: 1, set: 'heim', extra: ['rolle'], days: 3 }, EXERCISES);
+    for (const d of p.days) assert.equal(by[d.items[0].ex].e, 'rolle', goal + '/' + focus);
+  }
+  // Box bringt Box-Sprünge in HIIT, verdrängt aber nicht die Grundübungen
+  const f = generate({ goal: 'fett', focus: 'zirkel', lvl: 2, set: 'heim', extra: ['box'], days: 3 }, EXERCISES);
+  assert.ok(f.days.some((d) => d.items.some((it) => it.ex === 'box_jump')));
+  assert.ok(f.info.endsWith('Zuhause + Plyo-Box'));
 });
