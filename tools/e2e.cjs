@@ -30,7 +30,13 @@ const out = process.argv[2];
   await shot('04-fitness-check'); await tap('[data-a=obcalc]'); await shot('05-level');
   ok((await txt('.lvlring b')) === '2', 'Level falsch'); await tap('.btn[data-a=obdone][data-plan="1"]');
   ok(await p.evaluate(() => { const S = FW.S(); return S.onb === 1 && S.profile.lvl === 2 && S.checks.length === 1 && S.skills.klimmzug && S.wiz.pre && S.wiz.lvl === 2 && S.wiz.set === 'park' && S.wiz.extra.join() === 'band,rolle' && S.wiz.eq.includes('rolle') && S.wiz.step === 1; }), 'Onboarding nicht übernommen');
-  await tap('[data-a=wfocus][data-id=grund]'); ok(await p.$('[data-a=wtake]'), 'Rahmen nicht übersprungen'); await shot('05b-vorschlag');
+  await tap('[data-a=wfocus][data-id=grund]'); ok(await p.$('[data-a=wrec][data-k=rz]'), 'Kein Recovery-Schritt');
+  // Recovery für die Schulter dazunehmen: 1 Reha-Tag, Schulter sonst schonen
+  await tap('[data-a=wrec][data-k=rz][data-v=schulter]'); await tap('[data-a=wrec][data-k=rdays][data-v="1"]'); await shot('05a-recovery');
+  await tap('.btn[data-a=wstep][data-s="3"]'); ok(await p.$('[data-a=wtake]'), 'Rahmen nicht übersprungen');
+  ok(await p.evaluate(() => { const d = FW.S().wiz && document.querySelectorAll('h3.reha').length; return d === 1; }), 'Kein Reha-Tag im Vorschlag'); await shot('05a-recovery-plan');
+  await tap('[data-a=wstep][data-s="4"]'); await tap('[data-a=wrec][data-k=rz][data-v=""]'); await tap('.btn[data-a=wstep][data-s="3"]');
+  ok(!(await p.$('h3.reha')), 'Recovery nicht abgewählt'); await shot('05b-vorschlag');
   await tap('[data-a=wtake]'); await shot('06-heute');
   ok((await p.$$('#tabs button')).length === 4 && (await p.$$('.next .strip .media')).length === 5 && (await txt('.hello h1')) === 'Hallo Moria', 'Heute-Seite unvollständig');
   await tap('[data-a=days]'); await tap('[data-a=pickday][data-i="0"]'); ok(!(await p.$('#sheet.on')), 'Tag-Auswahl bleibt offen');

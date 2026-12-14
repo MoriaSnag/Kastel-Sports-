@@ -107,6 +107,40 @@ test('Recovery nach Körperpartie: Physio-Übungen der gewählten Partie, jede m
   assert.ok(s.days.some((d) => d.items.some((i) => i.ex === 'aussenrot_band')));
 });
 
+test('Recovery im normalen Plan: Reha-Tage, Reha-Block, Schonen und Leicht für jeden Bereich', async () => {
+  const { ZONE, zoneLoad } = await import('../js/plans.js');
+  // Stichproben der Belastung
+  assert.equal(zoneLoad(by.bankdruecken || by.liegestuetz, 'schulter'), 2);
+  assert.equal(zoneLoad(by.liegestuetz, 'knie'), 0);
+  assert.equal(zoneLoad(by.kniebeuge_kg, 'knie'), 2);
+  assert.equal(zoneLoad(by.aussenrot_band, 'schulter'), 0, 'Physio ist immer frei');
+  for (const z of Object.keys(ZONE)) for (const goal of ['muskel', 'kraft', 'calis', 'fett', 'fit', 'ausdauer']) for (const set of [0, 2]) for (const days of [2, 3, 4, 6]) {
+    const tag = [z, goal, set, days].join('/'), G = GOALS.find((g) => g.id === goal), focus = G.focus[0].id;
+    // eigene Reha-Tage + schonen: Tage bleiben gleich, Reha-Tage nur Physio, sonst keine Übung, die den Bereich belastet
+    const p = generate({ goal, focus, lvl: 2, eq: EQ_SETS[set].eq, days, rz: z, rmode: 'tage', rload: 'schonen', rdays: 2 }, EXERCISES);
+    assert.equal(p.days.length, days, tag);
+    const rd = p.days.filter((d) => d.reha);
+    assert.equal(rd.length, Math.min(2, days - 1), tag + ' Reha-Tage');
+    for (const d of rd) { assert.ok(d.items.length >= 3 && d.items.every((i) => by[i.ex].p === 'physio'), tag); assert.equal(by[d.items[0].ex].z, z, tag); }
+    for (const d of p.days.filter((x) => !x.reha)) { assert.ok(d.items.length >= 1, tag + ' leerer Tag ' + d.name); for (const i of d.items) assert.equal(zoneLoad(by[i.ex], z), 0, tag + ': ' + i.ex); }
+    for (const d of p.days) for (const i of d.items) { assert.ok(by[i.ex], tag); if (i.statt) assert.ok(by[i.statt] && zoneLoad(by[i.statt], z) > 0, tag + ' statt ' + i.statt); }
+    assert.ok(p.rz === z && p.name.includes(ZONE[z]), tag);
+    // Reha-Block in jedem Training + leicht
+    const b = generate({ goal, focus, lvl: 2, eq: EQ_SETS[set].eq, days, rz: z, rmode: 'block', rload: 'leicht' }, EXERCISES);
+    assert.equal(b.days.length, days, tag);
+    for (const d of b.days) { assert.ok(d.items[0].reha && by[d.items[0].ex].z === z, tag + ' Block'); for (const i of d.items) if (!i.reha) assert.ok(zoneLoad(by[i.ex], z) < 2 || by[i.ex].l === 1, tag + ' leicht: ' + i.ex); }
+  }
+  // Nur Recovery = bisheriger Recovery-Plan
+  const n = generate({ goal: 'muskel', focus: 'auto', lvl: 2, eq: [], days: 3, rz: 'knie', rmode: 'nur' }, EXERCISES);
+  assert.equal(n.goal, 'recovery'); assert.ok(n.days.every((d) => d.items.every((i) => by[i.ex].p === 'physio')));
+  // Schulter schonen im Studio: Muskelaufbau mit Beintagen statt Oberkörper
+  const s = generate({ goal: 'muskel', focus: 'auto', lvl: 2, eq: STUDIO, days: 4, rz: 'schulter', rmode: 'tage', rload: 'schonen', rdays: 1 }, EXERCISES);
+  assert.ok(s.days.filter((d) => !d.reha).every((d) => d.items.filter((i) => ['knee', 'hinge', 'lunge', 'glute'].includes(by[i.ex].p)).length >= 3));
+  // ohne Recovery unverändert
+  const o = { goal: 'muskel', focus: 'auto', lvl: 2, eq: STUDIO, days: 3 };
+  assert.deepEqual(generate(o, EXERCISES).days, generate({ ...o, rz: null }, EXERCISES).days);
+});
+
 test('Baukasten: eigene Animation wird gespeichert und abgespielt', async () => {
   const { fromMove } = await import('../js/editor.js');
   const { moveOf, moveByKey, validAnim, _test } = await import('../js/anim.js');
