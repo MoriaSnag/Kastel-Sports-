@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EXERCISES } from '../js/exercises.js';
-import { GOALS, SKILLS, EQ_SETS, MUS, MUSF, EQ, generate, musclesOf, overlap, inGroup, defItem, restFor, REST } from '../js/plans.js';
+import { GOALS, SKILLS, EQ_SETS, MUS, MUSF, EQ, generate, musclesOf, overlap, inGroup, defItem, restFor, REST, SKILL_X } from '../js/plans.js';
 import { kcal, metric, trend, bmr, tdee } from '../js/stats.js';
 
 const by = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
@@ -167,4 +167,13 @@ test('Pausen richten sich nach Kategorie und Stufe', () => {
     for (const d of p.days) for (const it of d.items) assert.ok(it.rest >= 0 && it.rest <= 240, g.id + '/' + f.id + ' ' + it.ex + ' Pause ' + it.rest);
   }
   assert.ok(Object.values(REST).every((r) => r.length === 4));
+});
+
+test('anspruchsvolle Skills bekommen Skill-Pausen', () => {
+  const by = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
+  for (const id of SKILL_X) assert.ok(by[id], 'Übung fehlt: ' + id);
+  const pistol = by.pistol;
+  assert.deepEqual([1, 2, 3].map((l) => restFor({ ...pistol, l: 1 }, l, 'acc', 'calis')), [120, 150, 180]);
+  assert.equal(restFor(pistol, 3, 'acc', 'calis'), 210, 'Profi + schwer');
+  assert.equal(restFor(by.dragon_flag, 2, 'core', 'calis'), REST.skill[2] + 30);
 });
