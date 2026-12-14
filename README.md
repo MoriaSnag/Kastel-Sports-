@@ -52,6 +52,7 @@ Die 3D-Figuren stammen von Quaternius (Universal Base Characters und Universal A
 - [x] v0.15: Figuren in der Übersicht mittig, Menü beim Antippen, Pause groß in der Mitte, andere Muskeln dürfen während der Pause
 - [x] v0.16: Voreingestellte Pausen nach Kategorie und Stufe (ACSM, NSCA, Meta-Analysen)
 - [x] v0.18: Pistol Squats, Handstand-Liegestütze, One-Arm-Übungen u. a. bekommen Skill-Pausen
+- [x] v0.19.1: Studio (einfarbig) als Standard, sechs Hauttöne für Sportlich
 - [x] v0.19: Menschliche Figuren statt Gliederpuppe (Haut, Haare, Sportkleidung), Aussehen im Profil wählbar (Sportlich, Studio, Gliederpuppe)
 - [ ] Animationen verfeinern (Griffhaltung, Zwischenhaltungen für Burpee/Muscle-up), freier Bewegungs-Baukasten
 - [ ] Ernährungs-/Kalorien-Tracker als **eigene** App (später)

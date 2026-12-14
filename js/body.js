@@ -15,13 +15,16 @@ let B0 = null, B = null, find = null, cache = new Map(), az = 0, failed = false,
 // Alle Modelle haben dasselbe Skelett (Knochennamen wie beim UE-Mannequin), deshalb bleiben Bewegungen und Baukasten gleich.
 // Später: Haut, Haare, Kleidung je Nutzer – kommen als weitere Felder hier hinein und werden in look() ausgewertet.
 const FILES = { mensch: { m: 'mensch_m.glb', f: 'mensch_f.glb' }, puppe: { m: 'mann.glb', f: 'frau.glb' } };
+/** Hauttöne für den Stil Sportlich, von sehr hell bis sehr dunkel (übliche sechs Stufen). */
+export const SKINS = [['#efcdb4', 'Sehr hell'], ['#e2b592', 'Hell'], ['#d2a27a', 'Mittel'], ['#b07a50', 'Gebräunt'], ['#7f5134', 'Dunkel'], ['#4e3020', 'Sehr dunkel']];
 // Stile: Haut (null = Textur, sonst Farbe), Haare, Oberteil, Hose, Schuhe. Jeder Wert lässt sich später einzeln überschreiben.
 const STYLES = {
-  sport: { skin: null, hair: '#2a2019', top: '#1c2130', bottom: '#252a37', shoes: '#3b4150', sole: '#e9e6e1', cut: 'kurz' },
-  studio: { skin: '#d8d2ca', hair: '#5b5650', top: '#4b5263', bottom: '#3d4352', shoes: '#3d4352', sole: '#d8d2ca', cut: 'kurz' },
+  sport: { skin: SKINS[2][0], hair: '#2a2019', top: '#1c2130', bottom: '#252a37', shoes: '#3b4150', sole: '#e9e6e1', cut: 'kurz' },
+  // Studio: ganz einfarbig wie eine Skulptur (ohne Textur, auch Haare, Brauen, Augen), nur die Muskel-Markierung färbt.
+  studio: { mono: '#d8d2ca', cut: 'kurz' },
 };
-let LOOK = { style: 'mensch', look: 'sport' };
-const lookOf = () => ({ ...(STYLES[LOOK.look] || STYLES.sport), ...(LOOK.my || {}) });
+let LOOK = { style: 'mensch', look: 'studio' };
+const lookOf = () => ({ ...(STYLES[LOOK.look] || STYLES.studio), ...(LOOK.my || {}) });
 const CACHE_MAX = 120; // Standbilder im Speicher (je ca. 160 KB); ältere fallen heraus und werden bei Bedarf neu gemalt.
 
 // Welche Körperteile leuchten bei welchem Muskel? [Knochen-Muster, Seite: 1 vorn, -1 hinten, 0 beide, Abstand zum Gelenk]
@@ -67,7 +70,7 @@ async function load(sex) {
   // Augen und Brauen behalten ihr Material, Gelenk-Kugeln der Puppe werden dunkel.
   meshes.forEach((m) => {
     const name = (m.material.name || '') + ' ' + m.name, joint = /joint/i.test(name);
-    if (/eye|brow|hair/i.test(name)) { m.castShadow = false; if (/brow|hair/i.test(name)) m.userData.brow = 1; return; }
+    if (/eye|brow|hair/i.test(name)) { m.castShadow = false; m.userData[/brow|hair/i.test(name) ? 'brow' : 'eye'] = 1; return; }
     if (joint) { m.material = new THREE.MeshStandardMaterial({ color: COL.joint, roughness: 0.5, metalness: 0.3 }); return; }
     const o = m.material, mt = o.map ? o.clone() : new THREE.MeshStandardMaterial({ color: COL.body, roughness: 0.62, metalness: 0.02 });
     mt.vertexColors = true; mt.side = THREE.FrontSide; mt.onBeforeCompile = skinShader;
@@ -116,7 +119,11 @@ function skinShader(sh) {
   sh.vertexShader = sh.vertexShader.replace('#include <color_pars_vertex>', '#include <color_pars_vertex>\nattribute vec4 cl; varying vec4 vCl;').replace('#include <color_vertex>', '#include <color_vertex>\nvCl = cl;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <color_pars_fragment>', '#include <color_pars_fragment>\nvarying vec4 vCl;')
     .replace('#include <color_fragment>', `float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+      #ifdef USE_MAP
       diffuseColor.rgb = mix(diffuseColor.rgb, vCl.rgb * (0.62 + 0.7 * lum), vCl.a);
+      #else
+      diffuseColor.rgb = mix(diffuseColor.rgb, vCl.rgb, vCl.a);
+      #endif
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${HOTV}), vColor.r);`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(${HOTV}) * vColor.r * 0.22;`);
 }
@@ -142,8 +149,12 @@ function zones(m, rest, fz, sex) {
  *  bei der Frau dazu ein Dutt am Hinterkopf. */
 function dress(meshes, rest, fz, sex) {
   const L = lookOf(), col = (h) => new THREE.Color(h);
-  // Brauen: graue Haar-Textur, mit der Haarfarbe eingefärbt
-  meshes.filter((x) => x.userData.brow).forEach((x) => x.material.color.set(L.hair || '#3a2c22').multiplyScalar(1.4));
+  if (L.mono) {
+    // einfarbig: Textur weg (Normal-Map bleibt für die Muskel-Form), alle Zonen, Haare, Brauen und Augen in einer Farbe
+    for (const k of ['skin', 'hair', 'top', 'bottom', 'shoes', 'sole']) L[k] = L.mono;
+    meshes.filter((x) => x.userData.body).forEach((x) => { x.material.map = null; x.material.needsUpdate = true; });
+    meshes.filter((x) => x.userData.eye || x.userData.brow).forEach((x) => { x.material.map = null; x.material.color.set(L.mono); x.material.needsUpdate = true; });
+  } else meshes.filter((x) => x.userData.brow).forEach((x) => x.material.color.set(L.hair || '#3a2c22').multiplyScalar(1.4)); // Brauen: graue Haar-Textur in Haarfarbe
   for (const m of meshes.filter((x) => x.userData.body)) {
     const z = m.userData.z || (m.userData.z = zones(m, rest, fz, sex)), n = z.length, a = new Float32Array(n * 4);
     const pick = { top: L.top, bottom: L.bottom, shoes: L.shoes, sole: L.sole || L.shoes, skin: L.skin, scalp: L.skin };
