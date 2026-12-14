@@ -306,6 +306,7 @@ const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness:
 function cyl(r, l, c, axis = 'x') { const g = new THREE.CylinderGeometry(r, r, l, 16); if (axis === 'x') g.rotateZ(Math.PI / 2); if (axis === 'z') g.rotateX(Math.PI / 2); const o = new THREE.Mesh(g, mat(c)); o.castShadow = true; return o; }
 function box(w, h, d, c) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, { metalness: 0.05, roughness: 0.8 })); o.castShadow = true; o.receiveShadow = true; return o; }
 function between(o, a, b) { o.position.copy(a).add(b).multiplyScalar(0.5); o.scale.set(1, a.distanceTo(b), 1); o.quaternion.setFromUnitVectors(Y, b.clone().sub(a).normalize()); }
+const ROLLSEG = { thigh: ['thigh_l', 'calf_l', 0.5], calf: ['calf_l', 'foot_l', 0.45], back: ['spine_02', 'spine_03', 0.8], pelvis: ['pelvis', 'thigh_l', 0.7] };
 function buildProps(m) {
   const g = new THREE.Group(), dyn = [], u = B.U, sw = Math.abs(B.rest.upperarm_l.p.x), z = (x) => (x - 50) * u * B.fz, y = (v) => (90 - v) * u;
   for (const p of m.p) {
@@ -315,6 +316,9 @@ function buildProps(m) {
     if (p[0] === 'slab') { const a = new V3(0, y(p[2]), z(p[1])), b2 = new V3(0, y(p[4]), z(p[3])), o = box(p[5] || 0.36, 1, 0.06, COL.wood); between(o, a, b2); const bk = new V3(0, 0, -B.fz * 0.075).applyQuaternion(o.quaternion); o.position.add(bk); g.add(o); }
     if (p[0] === 'bandh') { const o = cyl(0.008, 1, COL.hot, 'y'); g.add(o); dyn.push((h) => between(o, h.hand.clone().addScaledVector(h.fore, 0.08), h.hand2.clone().addScaledVector(h.fore2, 0.08))); }
     if (p[0] === 'box') { const hh = Math.max(0.04, y(p[2]) - 0.035), o = box(p[4] || 0.46, hh, Math.abs(p[3] * u), COL.wood); o.position.set(0, hh / 2, z(p[1] + p[3] / 2)); g.add(o); }
+    // Faszienrolle quer auf dem Boden: ['roll', x (nur 2D), Körperteil]. Sie liegt unter der Mitte des Körperteils in der halben Bewegung und bleibt dort liegen, der Körper rollt darüber.
+    if (p[0] === 'roll') { const o = cyl(0.075, 0.6, COL.hot), seg = ROLLSEG[p[2]] || ROLLSEG.thigh; o.position.set(0, 0.075, z(p[1])); g.add(o);
+      dyn.push((h, t) => { if (o.userData.at || Math.abs(t - 0.5) > 1e-6) return; const a = B.bones[seg[0]].getWorldPosition(new V3()), c = B.bones[seg[1]].getWorldPosition(new V3()); o.position.z = a.lerp(c, seg[2]).z; o.userData.at = 1; }); }
     if (p[0] === 'pad') { const o = box(p[5] || 0.4, p[4] * u, p[3] * u, COL.wood); o.position.set(0, y(p[2]), z(p[1])); g.add(o); }
     if (p[0] === 'wall') { const o = box(1.8, 2.3, 0.05, COL.dark); o.position.set(0, 1.15, z(p[1] - 5.5)); g.add(o); }
     if (p[0] === 'water') { const o = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({ color: 0x3aa0ff, transparent: true, opacity: 0.22, side: THREE.DoubleSide })); o.rotation.x = -Math.PI / 2; o.position.y = y(p[1]); g.add(o); }

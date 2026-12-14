@@ -32,7 +32,7 @@ export function overlap(a, b) {
   if (has(x.p, y.p)) return 2;
   return has(x.p, y.s) || has(y.p, x.s) ? 1 : 0;
 }
-export const EQ = { none: 'Ohne Gerät', bar: 'Klimmzugstange', dip: 'Barren', ring: 'Ringe', kh: 'Kurzhanteln', kb: 'Kettlebell', lh: 'Langhantel', masch: 'Maschinen', kabel: 'Kabelzug', band: 'Bänder', rad: 'Bauchroller', seil: 'Springseil', ausd: 'Cardiogerät' };
+export const EQ = { none: 'Ohne Gerät', bar: 'Klimmzugstange', dip: 'Barren / Dip-Stangen', ring: 'Ringe', kh: 'Kurzhanteln', kb: 'Kettlebell', lh: 'Langhantel', masch: 'Maschinen', kabel: 'Kabelzug', band: 'Widerstandsbänder', thera: 'Theraband / Miniband', box: 'Plyo-Box', rolle: 'Faszienrolle', rad: 'Bauchroller', seil: 'Springseil', ausd: 'Cardiogerät' };
 export const CAT = { c: 'Calisthenics', k: 'Kraft', a: 'Ausdauer', m: 'Mobility', p: 'Physio' };
 // Ziel Mobility → Animal Walks & Sprünge: Fortbewegung auf allen vieren und Sprünge (leicht → schwer)
 export const ANIMAL = {
@@ -72,12 +72,30 @@ export function zoneLoad(e, z) {
 export const RLOAD = { schonen: ['Schonen', 'Übungen, die den Bereich belasten, fallen raus oder werden getauscht.'], leicht: ['Leicht', 'Nur leichte Varianten und ein Satz weniger, wenn der Bereich mitarbeitet.'], normal: ['Normal', 'Der Bereich wird ganz normal mittrainiert.'] };
 export const RMODE = { tage: ['Eigene Reha-Tage', 'Einzelne Trainingstage nur für den Bereich, an den anderen Tagen dein normales Training.'], block: ['In jedem Training', 'Jede Einheit beginnt mit 2–3 Physio-Übungen für den Bereich.'], nur: ['Nur Recovery', 'Ein reiner Reha-Plan für den Bereich, ohne anderes Training.'] };
 export const LVL = ['', 'Einsteiger', 'Fortgeschritten', 'Profi'];
+// Trainingsort mit Grundausstattung; dazu wählt man optional zusätzliche Geräte (S.profile.extra). Zuhause = keine Stangen.
 export const EQ_SETS = [
-  { id: 'nix', n: 'Ohne Geräte', d: 'Nur der eigene Körper', eq: [] },
-  { id: 'park', n: 'Calisthenics-Park', d: 'Stange und Barren', eq: ['bar', 'dip'] },
-  { id: 'heim', n: 'Zuhause', d: 'Stange, Kurzhanteln, Bänder', eq: ['bar', 'kh', 'band'] },
-  { id: 'studio', n: 'Fitnessstudio', d: 'Alles vorhanden', eq: ['bar', 'dip', 'kh', 'kb', 'lh', 'masch', 'kabel', 'band', 'ausd', 'seil', 'rad'] },
+  { id: 'heim', n: 'Zuhause', d: 'Ohne Stangen – Geräte unten ergänzen', eq: [] },
+  { id: 'park', n: 'Fitnesspark', d: 'Klimmzugstange und Dip-Stangen', eq: ['bar', 'dip'] },
+  { id: 'studio', n: 'Fitnessstudio', d: 'Alle gängigen Geräte', eq: ['bar', 'dip', 'kh', 'kb', 'lh', 'masch', 'kabel', 'band', 'thera', 'box', 'rolle', 'ausd', 'seil', 'rad'] },
 ];
+/** Geräte, die man zusätzlich zum Ort auswählen kann (Reihenfolge der Auswahl-Chips). */
+export const EQ_EXTRA = ['band', 'thera', 'box', 'rolle', 'kh', 'kb', 'bar', 'dip', 'ring', 'seil', 'rad', 'ausd', 'lh'];
+/** Ort (alte Ids: nix = ohne Geräte → Zuhause) */
+export const placeOf = (id) => EQ_SETS.find((x) => x.id === (id === 'nix' ? 'heim' : id)) || null;
+/** Alle verfügbaren Geräte: Grundausstattung des Ortes + Zusatzgeräte. */
+export const eqOf = (set, extra) => [...new Set([...(placeOf(set) || { eq: [] }).eq, ...(extra || [])])];
+/** Kurzbeschreibung, z. B. „Zuhause + Widerstandsbänder, Faszienrolle“ */
+export function eqLabel(set, extra) {
+  const pl = placeOf(set), add = (extra || []).filter((k) => EQ[k] && !(pl && pl.eq.includes(k)));
+  return (pl ? pl.n : 'Eigene Ausstattung') + (add.length ? ' + ' + (add.length > 2 ? add.length + ' Geräte' : add.map((k) => EQ[k]).join(', ')) : '');
+}
+// Bänder sind untereinander austauschbar: ein Theraband reicht für leichte Band-Übungen, ein Widerstandsband für Physio-Übungen mit Theraband.
+const SAME = { band: 'thera', thera: 'band' };
+// Kleingeräte, die im Plan-Vorschlag keinen Vorrang vor Körpergewichts-Übungen bekommen
+const LIGHT = ['none', 'box', 'rolle', 'thera'];
+/** Ist die Übung mit diesen Geräten machbar? eq = Set oder Liste der Geräte (ohne Gerät ist immer dabei). */
+export const canDo = (e, eq) => { const h = (k) => k === 'none' || (eq.has ? eq.has(k) : eq.includes(k)); return h(e.e) || (SAME[e.e] && h(SAME[e.e])); };
+
 
 export const GOALS = [
   { id: 'calis', n: 'Calisthenics', icon: '🤸', star: 1, d: 'Kraft und Körperbeherrschung mit dem eigenen Gewicht – von der ersten Liegestütze bis zu Muscle-up, Handstand und Planche.',
@@ -288,12 +306,18 @@ export function generate(o, all) {
   const total = o.days, rdays = rmode === 'tage' ? Math.max(1, Math.min(o.rdays || 1, 3, total - 1)) : 0;
   if (rdays) o = { ...o, days: total - rdays };
   const G = GOALS.find((g) => g.id === o.goal), F = G.focus.find((f) => f.id === o.focus) || G.focus[0];
-  const body = o.goal === 'calis', eq = new Set(['none', ...o.eq.filter((x) => !body || ['bar', 'dip', 'ring'].includes(x))]), lvl = o.lvl, by = Object.fromEntries(all.map((e) => [e.id, e]));
+  const body = o.goal === 'calis', eq = new Set(['none', ...(o.eq || eqOf(o.set, o.extra)).filter((x) => !body || ['bar', 'dip', 'ring'].includes(x))]), lvl = o.lvl, by = Object.fromEntries(all.map((e) => [e.id, e]));
   const used = new Set(), subs = new Map(); let day = new Set();
   // Darf die Übung bei Recovery im übrigen Training vorkommen? Schonen: gar nicht belastet; Leicht: Hauptlast nur mit der leichtesten Stufe
   const fits = (e) => { if (!rz || rload === 'normal') return true; const v = zoneLoad(e, rz); return rload === 'schonen' ? v === 0 : v < 2 || (e.l === 1 && !e.p.startsWith('skill')); };
-  const okBase = (e) => eq.has(e.e) && e.l <= lvl;
+  const okBase = (e) => canDo(e, eq) && e.l <= lvl;
   const ok = (e) => okBase(e) && fits(e);
+  // Faszienrolle (falls vorhanden): je Mobility-/Recovery-Tag zuerst zwei Übungen, passend zum Schwerpunkt, von Tag zu Tag andere
+  const roll = (want, n, off) => {
+    const p = all.filter((e) => e.e === 'rolle' && ok(e)), fit = want ? p.filter((e) => want.includes(e.m)) : p;
+    const l = fit.length >= n ? fit.map((e, i, f) => f[(off + i) % f.length]) : [...fit, ...p.filter((e) => !fit.includes(e))];
+    return l.slice(0, n).map((e) => defItem(e, lvl));
+  };
   const SUB = 'core_s core glute ham_iso quad_iso adduct calves back_ext biceps forearm'.split(' ');
   const SUBFOR = { hinge: 'glute ham_iso back_ext', knee: 'quad_iso glute adduct', lunge: 'glute adduct quad_iso', glute: 'ham_iso adduct', push_v: 'push_h delts', push_h: 'chest_iso triceps', pull_h: 'pull_v reardelt', pull_v: 'pull_h lat_iso', core: 'core_s', core_s: 'core' };
   // Bei „Schonen“ wird die Woche umgebaut: Schulter/Nacken → nur Unterkörper-Tage, Knie/Hüfte/Fuß → nur Oberkörper-Tage
@@ -305,7 +329,7 @@ export function generate(o, all) {
       all.forEach((e, i) => {
         if (!list.includes(e.p) || !okBase(e) || day.has(e.id) || (fit && !fits(e))) return;
         let s = e.l * 10 - i * 0.001 - list.indexOf(e.p) * 3;
-        if (body ? e.c === 'c' : e.e !== 'none') s += 100;
+        if (body ? e.c === 'c' : !LIGHT.includes(e.e) && eq.has(e.e)) s += 100;
         if (!body && o.goal !== 'fett' && (e.e === 'lh' || e.e === 'kh')) s += 4;
         if (used.has(e.id)) s -= 60;
         if (s > bs) bs = s, b = e;
@@ -347,15 +371,15 @@ export function generate(o, all) {
       ...take(ls('jump'), 3, d * 2).map((it) => Object.assign(it, { sets: 3, rest: REST.plyo[lvl] }, it.t ? { tgt: [0, 20, 25, 30][lvl] } : { tgt: [0, 6, 8, 10][lvl] }))] });
   } else if (o.goal === 'beweglich') {
     const want = { unten: ['quad', 'beinb', 'po', 'waden', 'ruecken_u', 'ganz'], oben: ['schulter', 'brust', 'trizeps', 'unterarm', 'ruecken_u', 'bauch', 'ganz'] }[F.id];
-    const pool = all.filter((e) => e.p === 'mob' && ok(e) && (!want || want.includes(e.m)));
+    const pool = all.filter((e) => e.p === 'mob' && e.e !== 'rolle' && ok(e) && (!want || want.includes(e.m)));
     const n = Math.min(o.days, 3), per = Math.min(8, Math.max(6, Math.ceil(pool.length / n)));
     for (let d = 0; d < o.days; d++) {
       const items = []; for (let k = 0; k < per; k++) items.push(defItem(pool[(d * per + k) % pool.length], lvl));
-      days.push({ name: 'Beweglichkeit', items: items.filter((x, i, a) => a.findIndex((y) => y.ex === x.ex) === i) });
+      days.push({ name: 'Beweglichkeit', items: [...roll(want, 2, d * 2), ...items].filter((x, i, a) => a.findIndex((y) => y.ex === x.ex) === i) });
     }
   } else if (o.goal === 'recovery') {
     const MOB = { unten: ['quad', 'beinb', 'po', 'waden', 'ruecken_u', 'ganz'], oben: ['schulter', 'brust', 'trizeps', 'unterarm', 'ruecken_u', 'bauch', 'ganz'] };
-    const pool = (w) => all.filter((e) => e.p === 'mob' && ok(e) && (!w || MOB[w].includes(e.m)));
+    const pool = (w) => all.filter((e) => e.p === 'mob' && e.e !== 'rolle' && ok(e) && (!w || MOB[w].includes(e.m)));
     const mob = (w, n, off) => { const p = pool(w), r = []; for (let k = 0; r.length < Math.min(n, p.length); k++) { const e = p[(off + k) % p.length]; if (!r.some((x) => x.ex === e.id)) r.push(defItem(e, lvl)); } return r; };
     const easy = ['gehen', 'radfahren', 'schwimmen', 'ergometer', 'crosstrainer'].map((id) => by[id]).filter((e) => e && ok(e));
     const walk = (d, min) => Object.assign(defItem(easy[d % easy.length], lvl), { tgt: min * 60 });
@@ -366,7 +390,7 @@ export function generate(o, all) {
       if (NEAR[F.id]) days.push({ name: 'Physio ' + G.focus.find((f) => f.id === F.id).n, items: physio(NEAR[F.id], 6, d * 2) });
       else if (F.id === 'physio') days.push({ name: 'Physio: ' + zn, items: physio(zs, 6, Math.floor(d / 3) * 2) });
       else if (F.id === 'aktiv' && d % 2 === 0) days.push({ name: 'Lockere Bewegung', items: [walk(d, [0, 20, 25, 30][lvl]), ...physio(zs, 4, d)] });
-      else days.push({ name: F.id === 'aktiv' ? 'Mobility & Dehnen' : name, items: mob(F.id === 'aktiv' ? null : w, 7, d * 3) });
+      else days.push({ name: F.id === 'aktiv' ? 'Mobility & Dehnen' : name, items: [...roll(F.id === 'aktiv' ? null : MOB[w], 2, d * 2), ...mob(F.id === 'aktiv' ? null : w, 7, d * 3)] });
     }
   } else if (o.goal === 'ausdauer') {
     for (let d = 0; d < o.days; d++) { day = new Set();
@@ -418,8 +442,7 @@ export function generate(o, all) {
       days.splice(Math.min(days.length, Math.round((r + 1) * total / (rdays + 1)) - 1 + r), 0, { name: 'Reha ' + ZONE[rz], reha: 1, items });
     }
   }
-  const eqn = EQ_SETS.find((s) => s.eq.length === o.eq.length && s.eq.every((x) => o.eq.includes(x)));
   const rinfo = rz ? ` · 🌿 ${ZONE[rz]}: ${rmode === 'tage' ? rdays + ' Reha-Tag' + (rdays > 1 ? 'e' : '') : 'Reha in jedem Training'}, sonst ${RLOAD[rload][0].toLowerCase()}` : '';
-  return Object.assign({ id: 'p' + Date.now().toString(36), name: G.n + (G.focus.length > 1 && F.id !== 'auto' ? ' – ' + F.n.replace('Skill: ', '') : '') + (rz ? ' + Reha ' + ZONE[rz] : ''), goal: o.goal, focus: F.id, lvl, info: `${LVL[lvl]} · ${total}× pro Woche · ${eqn ? eqn.n : 'Eigene Ausstattung'}${rinfo}`, next: 0, days: number(days) },
+  return Object.assign({ id: 'p' + Date.now().toString(36), name: G.n + (G.focus.length > 1 && F.id !== 'auto' ? ' – ' + F.n.replace('Skill: ', '') : '') + (rz ? ' + Reha ' + ZONE[rz] : ''), goal: o.goal, focus: F.id, lvl, info: `${LVL[lvl]} · ${total}× pro Woche · ${o.set != null ? eqLabel(o.set, o.extra) : 'Eigene Ausstattung'}${rinfo}`, next: 0, days: number(days) },
     rz ? { rz, rmode, rload, rdays } : {});
 }
