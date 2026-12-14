@@ -67,7 +67,7 @@ async function load(sex) {
   // Augen und Brauen behalten ihr Material, Gelenk-Kugeln der Puppe werden dunkel.
   meshes.forEach((m) => {
     const name = (m.material.name || '') + ' ' + m.name, joint = /joint/i.test(name);
-    if (/eye|brow|hair/i.test(name)) { m.castShadow = false; return; }
+    if (/eye|brow|hair/i.test(name)) { m.castShadow = false; if (/brow|hair/i.test(name)) m.userData.brow = 1; return; }
     if (joint) { m.material = new THREE.MeshStandardMaterial({ color: COL.joint, roughness: 0.5, metalness: 0.3 }); return; }
     const o = m.material, mt = o.map ? o.clone() : new THREE.MeshStandardMaterial({ color: COL.body, roughness: 0.62, metalness: 0.02 });
     mt.vertexColors = true; mt.side = THREE.FrontSide; mt.onBeforeCompile = skinShader;
@@ -132,8 +132,8 @@ function zones(m, rest, fz, sex) {
     if (/^(foot|ball)/.test(b) || (/^calf/.test(b) && v.y < ank + 0.05)) k = v.y < 0.022 ? 'sole' : 'shoes';
     else if (sex === 'f' && /^(clavicle|upperarm)/.test(b) && v.y > rest.upperarm_l.p.y - 0.03 && Math.abs(v.x) < shx * 1.15) k = 'top';
     else if (!arm && v.y < hip + 0.09 && v.y > (sex === 'f' ? ank + (knee - ank) * 0.3 : knee + (hip - knee) * 0.22)) k = 'bottom';
-    else if (!arm && /^(spine|clavicle|pelvis)/.test(b) && v.y >= hip + 0.09 && v.y < neck - 0.04 && (sex !== 'f' || v.y > chest - 0.1) && !(v.y > chest + 0.06 && Math.abs(v.x) < 0.075 && fw > 0)) k = 'top';
-    else if (/^Head/.test(b) && v.y > head.y + (fw > 0.03 ? 0.115 : fw > -0.02 ? 0.08 : 0.02) - Math.max(0, -fw - 0.06) * 0.6) k = 'scalp';
+    else if (!arm && /^(spine|clavicle|pelvis)/.test(b) && v.y >= hip + 0.09 && v.y < neck - 0.04 && (sex !== 'f' || v.y > chest - 0.1)) k = 'top';
+    else if (/^Head/.test(b) && v.y > head.y + (fw > 0.03 ? 0.13 : fw > -0.02 ? 0.09 : 0.02) - Math.max(0, -fw - 0.06) * 0.6) k = 'scalp';
     z[i] = k;
   }
   return z;
@@ -142,6 +142,8 @@ function zones(m, rest, fz, sex) {
  *  bei der Frau dazu ein Dutt am Hinterkopf. */
 function dress(meshes, rest, fz, sex) {
   const L = lookOf(), col = (h) => new THREE.Color(h);
+  // Brauen: graue Haar-Textur, mit der Haarfarbe eingefärbt
+  meshes.filter((x) => x.userData.brow).forEach((x) => x.material.color.set(L.hair || '#3a2c22').multiplyScalar(1.4));
   for (const m of meshes.filter((x) => x.userData.body)) {
     const z = m.userData.z || (m.userData.z = zones(m, rest, fz, sex)), n = z.length, a = new Float32Array(n * 4);
     const pick = { top: L.top, bottom: L.bottom, shoes: L.shoes, sole: L.sole || L.shoes, skin: L.skin, scalp: L.skin };

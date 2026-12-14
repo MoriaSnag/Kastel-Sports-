@@ -4,11 +4,13 @@ import { MUS, MUSF, EQ, CAT, ZONE, LVL, EQ_SETS, GOALS, SKILLS, generate, defIte
 import * as ST from './stats.js';
 import { S, load, save, exportCode, importCode, reset } from './store.js';
 import { figure, figInit, guess, moveName, moveOf, moveByKey, moveKeyOf } from './anim.js';
-import { initBody, setSex, bodyState, forget, dims, realPose, paintNow } from './body.js';
+import { initBody, setSex, setLook, bodyState, forget, dims, realPose, paintNow } from './body.js';
 import { mountEditor, fromMove, setBody } from './editor.js';
 setBody({ dims, realPose });
 
-const VERSION = '0.18.1';
+const VERSION = '0.19.0';
+/** Aussehen der 3D-Figur aus dem Profil (später: eigene Farben für Haut, Haare, Kleidung unter my). */
+const lookFor = (v) => (v === 'puppe' ? { style: 'puppe' } : { style: 'mensch', look: v || 'sport' });
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -228,7 +230,8 @@ PAGES.profile = () => {
   Beim Training zählt die App nur die kcal, die du <b>zusätzlich</b> verbrennst. Alles bleibt eine Schätzung (etwa ±20 %).</p></section>
   <section class="card"><h3>Einstellungen</h3>
   <label class="fld chk"><input type="checkbox" ${P.sound ? 'checked' : ''} data-c="sound"> Signaltöne für Timer und Pausen</label>
-  <label class="fld">Figur in den Animationen<select data-c="fig"><option value="m" ${P.fig === 'f' ? '' : 'selected'}>Mann</option><option value="f" ${P.fig === 'f' ? 'selected' : ''}>Frau</option></select></label></section>
+  <label class="fld">Figur in den Animationen<select data-c="fig"><option value="m" ${P.fig === 'f' ? '' : 'selected'}>Mann</option><option value="f" ${P.fig === 'f' ? 'selected' : ''}>Frau</option></select></label>
+  <label class="fld">Aussehen der Figur<select data-c="look">${[['sport', 'Sportlich (Hautton)'], ['studio', 'Studio (neutral)'], ['puppe', 'Gliederpuppe']].map(([v, t]) => `<option value="${v}" ${(P.look || 'sport') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></section>
   <section class="card"><h3>Sicherung</h3><p class="hint">Alles liegt nur auf diesem Gerät. Mit dem Code kannst du deine Daten sichern oder auf ein anderes Gerät bringen.</p>
   <button class="btn" data-a="export">Sicherungs-Code kopieren</button><textarea id="code" placeholder="Code hier einfügen …"></textarea><button class="btn ghost" data-a="import">Code laden</button></section>
   <button class="btn ghost danger" data-a="reset">Alles zurücksetzen</button><p class="hint">Kastel Sports ${VERSION} · 3D-Figur: Quaternius (CC0) · three.js (MIT)</p>`;
@@ -577,6 +580,7 @@ const C = {
   item: (el, d) => { const it = curDay().items[+d.i]; let v = Math.max(0, parseFloat(el.value.replace(',', '.')) || 0); if (d.k === 'tgt' && isMin(it)) v *= 60; if (d.k === 'sets') v = Math.max(1, Math.min(20, Math.round(v))); it[d.k] = v; },
   filter: (el, d) => { U.f[d.k] = el.value; $('#liblist').innerHTML = libList(); return 1; },
   pnum: (el, d) => { const [lo, hi, def] = { kg: [30, 250, 75], cm: [120, 230, 0], age: [12, 100, 0] }[d.k], v = parseFloat(el.value.replace(',', '.')); S.profile[d.k] = v ? Math.round(Math.max(lo, Math.min(hi, v)) * (d.k === 'kg' ? 10 : 1)) / (d.k === 'kg' ? 10 : 1) : def; }, sound: (el) => { S.profile.sound = el.checked ? 1 : 0; }, fig: (el) => { S.profile.fig = el.value; S.profile.figSet = 1; setSex(el.value); },
+  look: (el) => { S.profile.look = el.value; setLook(lookFor(el.value)); },
   win: (el, d) => { cur().in[d.k] = Math.max(0, parseFloat(el.value.replace(',', '.')) || 0); return 1; },
 };
 document.addEventListener('click', (ev) => {
@@ -592,6 +596,6 @@ window.addEventListener('pagehide', save);
 load(); reindex();
 if (S.cur) U.page = 'workout';
 render(); setInterval(tick, 200); const finder = (id) => id === '_neu' ? U.neu : id === '_ed' ? U.ed : BY[id];
-figInit(finder); initBody(finder, S.profile.fig || 'm');
+figInit(finder); setLook(lookFor(S.profile.look)); initBody(finder, S.profile.fig || 'm');
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then((r) => { r.update(); let re = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!re && !S.cur) { re = true; location.reload(); } }); }).catch(() => {});
 window.FW = { S: () => S, go, A, X, all, generate, tick, U: () => U };
