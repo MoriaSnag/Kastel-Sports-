@@ -24,6 +24,7 @@ Live: https://alexdik7.github.io/Gaming-Gang/formwerk/
 | `tools/uebungen.txt` | **Quelle der Übungen** (eine Zeile je Übung). Danach `tools/build.py` laufen lassen. |
 | `js/exercises.js` | erzeugt – nicht von Hand ändern |
 | `js/plans.js` | Ziele `GOALS`, Ausstattung `EQ_SETS`, Skill-Pfade `SKILLS`, Tages-Vorlagen `T`/`SPLIT`, Vorschlag `generate(o, alle)`, Vorgabe je Übung `defItem` |
+| `js/level.js` | Fitness-Check: Tests je Bereich `AREAS`, Punkte `points`, Auswertung `evaluate` → Level 1–3, `skillsFrom` |
 | `js/stats.js` | Kalorien `kcal` (MET × kg × Stunden, mit Anstrengung gewichtet), `load`, `volume`, Bestwert `metric`, `series`, `trend` |
 | `js/anim.js` | animierte Figur: Haltungen `MOVES` (Hüfte, Schulter, Hand, Fuß – Gelenke werden berechnet), Zuordnung `BY_ID`/`BY_PAT` |
 | `js/store.js` | Spielstand `formwerk.save` in localStorage |
@@ -52,6 +53,7 @@ Die 3D-Figuren stammen von Quaternius (Universal Base Characters und Universal A
 - [x] v0.15: Figuren in der Übersicht mittig, Menü beim Antippen, Pause groß in der Mitte, andere Muskeln dürfen während der Pause
 - [x] v0.16: Voreingestellte Pausen nach Kategorie und Stufe (ACSM, NSCA, Meta-Analysen)
 - [x] v0.18: Pistol Squats, Handstand-Liegestütze, One-Arm-Übungen u. a. bekommen Skill-Pausen
+- [x] v0.20: Onboarding beim ersten Öffnen (Über dich, Ziel, Training bisher, Fitness-Check, Level → Plan), Fitness-Check mit Level 1–3 aus vier Grundübungen (überspringbar, Erinnerung nach 6 Wochen), neue Startseite „Heute“ mit einer Hauptaktion und Wochenleiste, vier Tabs Heute · Training (Pläne, Übungen, Skills) · Fortschritt · Ich, neue Pläne übernehmen Level/Tage/Geräte aus dem Profil
 - [x] v0.19.1: Studio (einfarbig) als Standard, sechs Hauttöne für Sportlich
 - [x] v0.19: Menschliche Figuren statt Gliederpuppe (Haut, Haare, Sportkleidung), Aussehen im Profil wählbar (Sportlich, Studio, Gliederpuppe)
 - [ ] Animationen verfeinern (Griffhaltung, Zwischenhaltungen für Burpee/Muscle-up), freier Bewegungs-Baukasten
