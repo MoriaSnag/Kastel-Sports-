@@ -1,6 +1,6 @@
 // Formwerk – Oberfläche. Seiten werden als HTML-Text gebaut, Klicks laufen über data-a.
 import { EXERCISES } from './exercises.js';
-import { MUS, MUSF, EQ, CAT, ZONE, LVL, EQ_SETS, GOALS, SKILLS, generate, defItem, variantsOf, isUni, musclesOf, inGroup, overlap } from './plans.js';
+import { MUS, MUSF, EQ, CAT, ZONE, RLOAD, RMODE, zoneLoad, LVL, EQ_SETS, GOALS, SKILLS, generate, defItem, variantsOf, isUni, musclesOf, inGroup, overlap } from './plans.js';
 import * as ST from './stats.js';
 import * as LV from './level.js';
 import { S, load, save, exportCode, importCode, reset } from './store.js';
@@ -9,7 +9,7 @@ import { initBody, setSex, setLook, SKINS, bodyState, forget, dims, realPose, pa
 import { mountEditor, fromMove, setBody } from './editor.js';
 setBody({ dims, realPose });
 
-const VERSION = '0.20.0';
+const VERSION = '0.21.0';
 /** Aussehen der 3D-Figur aus dem Profil (später: eigene Farben für Haut, Haare, Kleidung unter my). */
 const lookFor = (v, sk) => (v === 'puppe' ? { style: 'puppe' } : { style: 'mensch', look: v || 'studio', my: v === 'sport' ? { skin: (SKINS[sk ?? 2] || SKINS[2])[0] } : {} });
 const $ = (q) => document.querySelector(q);
@@ -140,28 +140,43 @@ const routineBlock = (P) => `
   <p class="lead">Wie oft trainierst du gerade?</p>${seg('freq', LV.FREQ, P.freq)}
   <p class="lead">Seit wann trainierst du regelmäßig?</p>${seg('exp', LV.EXP, P.exp)}
   <p class="lead">Wo trainierst du?</p><div class="grid2">${EQ_SETS.map((x) => `<button class="opt sm ${P.set === x.id ? 'on' : ''}" data-a="oset" data-k="set" data-v="${x.id}"><span><b>${x.n}</b><small>${x.d}</small></span></button>`).join('')}</div>
-  <p class="lead">Wie viele Tage pro Woche willst du trainieren?</p>${seg('days', ['2', '3', '4', '5', '6'], P.days, 2)}`;
+  <p class="lead">Wie viele Tage pro Woche willst du trainieren?</p>${seg('days', ['2', '3', '4', '5', '6'], P.days, 2)}
+  <p class="lead">Beschwerden oder Verletzung?</p><div class="chips">${[['', 'Keine'], ...Object.entries(ZONE)].map(([k, n]) => `<button class="chip ${(P.rz || '') === k ? 'on' : ''}" data-a="orz" data-v="${k}">${n}</button>`).join('')}</div>
+  <p class="hint left">Der Fitness-Check lässt dann Tests weg, die diesen Bereich belasten, und neue Pläne bauen Recovery dafür ein.</p>`;
 const bodyBlock = (P) => `
   <label class="fld">Wie heißt du?<input value="${esc(P.name || '')}" placeholder="Dein Vorname" data-c="oname" autocomplete="given-name"></label>
   <div class="seg">${[['m', 'Mann'], ['f', 'Frau']].map(([v, t]) => `<button data-a="psex" data-v="${v}" class="${P.sex === v ? 'on' : ''}">${t}</button>`).join('')}</div>
   <div class="row">${[['age', 'Alter'], ['cm', 'Größe in cm'], ['kg', 'Gewicht in kg']].map(([k, l]) => `<label class="fld">${l}<input type="number" inputmode="decimal" value="${P[k] || ''}" placeholder="–" data-c="pnum" data-k="${k}"></label>`).join('')}</div>`;
 /** Eine Test-Zeile: Figur, Variante, Eingabe (± und Zahl), bei kg zusätzlich das Gewicht. */
+/** Bei Beschwerden (Profil rz): nur Test-Varianten, die den Bereich gar nicht belasten. */
+const okv = (ex) => !ZONE[S.profile.rz] || zoneLoad(X(ex), S.profile.rz) === 0;
+const testVars = (a) => a.v.filter((x) => okv(x.ex) && (!x.gym || S.profile.set === 'studio'));
+/** Bereiche, die wegen der Beschwerden ausgelassen werden. */
+const spared = () => LV.AREAS.filter((a) => !testVars(a).length);
 function testRow(a) {
-  const t = ob().tests[a.id], vt = LV.variant(a.id, t.ex), e = X(vt.ex), studio = S.profile.set === 'studio';
-  const vs = a.v.filter((x) => !x.gym || studio || x.ex === t.ex);
+  const t = ob().tests[a.id], all = testVars(a);
+  if (!all.length) return `<div class="test spared"><div class="th"><i>🌿</i><span><b>${a.n}</b><small>Fällt weg, um ${esc(ZONE[S.profile.rz])} zu schonen</small></span></div></div>`;
+  if (!okv(t.ex)) { t.ex = all[0].ex; t.v = 0; }
+  const vt = LV.variant(a.id, t.ex), e = X(vt.ex), studio = S.profile.set === 'studio';
+  const vs = a.v.filter((x) => okv(x.ex) && (!x.gym || studio || x.ex === t.ex));
   const inp = (k, v, step, lbl) => `<div class="stp"><button data-a="otstep" data-k="${a.id}" data-f="${k}" data-d="-${step}">−</button><input type="number" inputmode="decimal" value="${v || ''}" placeholder="0" data-c="otv" data-k="${a.id}" data-f="${k}" aria-label="${lbl}"><button data-a="otstep" data-k="${a.id}" data-f="${k}" data-d="${step}">＋</button></div>`;
   return `<div class="test ${t.v ? 'set' : ''}"><div class="th"><button data-a="otest" data-k="${a.id}">${media(e)}</button><span><b>${esc(e.n)}</b><small>${a.n} · ${LV.UNIT[vt.u]}</small></span>${vt.u === 'kg' ? '' : inp('v', t.v, vt.u === 's' ? 5 : 1, 'Ergebnis')}</div>
     ${vt.u === 'kg' ? `<div class="row kgrow"><label>kg</label>${inp('kg', t.kg, 2.5, 'Gewicht')}<label>Wdh</label>${inp('v', t.v, 1, 'Wiederholungen')}</div>` : ''}
     <div class="chips">${vs.length > 1 ? vs.map((x) => `<button class="chip ${x.ex === vt.ex ? 'on' : ''}" data-a="otvar" data-k="${a.id}" data-id="${x.ex}">${x.n}</button>`).join('') : ''}<button class="chip go" data-a="otest" data-k="${a.id}">${vt.u === 's' || vt.u === 'wdh60' ? '⏱ Jetzt testen' : 'So geht’s'}</button></div></div>`;
 }
 function checkBody() {
-  return `<p class="hint left">So viele saubere Wiederholungen wie möglich, am Stück. Schätzen ist okay – leer gelassene Bereiche zählen nicht.</p>` + LV.AREAS.map(testRow).join('');
+  const sp = spared();
+  return `<p class="hint left">So viele saubere Wiederholungen wie möglich, am Stück. Schätzen ist okay – leer gelassene Bereiche zählen nicht.</p>` +
+    (ZONE[S.profile.rz] ? `<p class="hint left">🌿 Recovery ${esc(ZONE[S.profile.rz])}: ${sp.length ? sp.map((a) => a.n).join(' und ') + (sp.length > 1 ? ' fallen' : ' fällt') + ' weg, dein Level kommt aus den übrigen Bereichen.' : 'nur Varianten, die den Bereich nicht belasten.'}</p>` : '') + LV.AREAS.map(testRow).join('');
 }
-const result = () => { const o = ob(); return LV.evaluate(o.skip ? {} : o.tests, S.profile); };
+/** Nur Tests, die bei Beschwerden erlaubt sind, zählen. */
+const okTests = () => { const o = ob(); return o.skip ? {} : Object.fromEntries(Object.entries(o.tests).filter(([k, t]) => t && okv(t.ex) && testVars(LV.AREAS.find((a) => a.id === k)).length)); };
+const result = () => LV.evaluate(okTests(), S.profile);
 function resultBody() {
-  const r = result(), P = S.profile, pct = r.tested ? r.score : r.lvl / 3 * 100, sk = Object.keys(LV.skillsFrom(ob().skip ? {} : ob().tests));
+  const r = result(), P = S.profile, pct = r.tested ? r.score : r.lvl / 3 * 100, sk = Object.keys(LV.skillsFrom(okTests()));
   const bars = r.tested ? `<section class="card lvbars">${LV.AREAS.filter((a) => r.areas[a.id] != null).map((a) => `<div><span>${a.n}</span><s><i style="width:${r.areas[a.id]}%"></i></s><em>${LV.label(r.areas[a.id])}</em></div>`).join('')}</section>` : '';
-  const txt = [r.tested ? '' : 'Ohne Test schätzen wir dein Level aus deinen Angaben. Den Fitness-Check kannst du jederzeit unter „Ich“ nachholen.',
+  const sp = r.tested ? spared() : [];
+  const txt = [sp.length ? `${sp.map((a) => a.n).join(' und ')} ${sp.length > 1 ? 'haben' : 'hat'} wegen deiner Recovery (${esc(ZONE[P.rz])}) nicht gezählt. Mach den Check nach der Reha nochmal, dann stimmt das Level genauer.` : '', r.tested ? '' : 'Ohne Test schätzen wir dein Level aus deinen Angaben. Den Fitness-Check kannst du jederzeit unter „Ich“ nachholen.',
     r.weak ? `Dein Plan bekommt etwas mehr Übungen für <b>${LV.AREAS.find((a) => a.id === r.weak).n}</b>.` : '',
     sk.length ? `Skill-Pfade: ${sk.map((id) => esc(X(id).n)).join(', ')} gelten als geschafft.` : '',
     r.tested && (P.exp ?? 2) <= 1 && LV.lvlOf(r.score) > r.lvl ? 'Deine Werte sind stark – weil du noch nicht lange trainierst, starten wir trotzdem eine Stufe tiefer, damit Sehnen und Technik mitkommen.' : '',
@@ -210,24 +225,38 @@ function ttTick() {
 function obCommit(plan) {
   const o = ob(), r = result(), P = S.profile, mode = o.mode;
   P.lvl = r.lvl;
-  if (r.tested) { S.checks.push({ date: Date.now(), tests: JSON.parse(JSON.stringify(o.tests)), score: r.score, lvl: r.lvl, areas: r.areas, weak: r.weak }); Object.assign(S.skills, LV.skillsFrom(o.tests)); }
+  if (r.tested) { S.checks.push({ date: Date.now(), tests: JSON.parse(JSON.stringify(o.tests)), score: r.score, lvl: r.lvl, areas: r.areas, weak: r.weak }); Object.assign(S.skills, LV.skillsFrom(okTests())); }
   S.onb = 1; S.ob = null; U.tt = null; save();
-  if (plan) { S.wiz = wizFromProfile(); if (S.wiz.goal) { const g = GOALS.find((x) => x.id === S.wiz.goal); S.wiz.focus = g.focus.length === 1 ? g.focus[0].id : null; S.wiz.step = g.focus.length === 1 ? 3 : 1; } return go('wizard'); }
+  if (plan) { S.wiz = wizFromProfile(); if (S.wiz.goal) { const g = GOALS.find((x) => x.id === S.wiz.goal); const fz = g.id === 'recovery' && S.wiz.rz; S.wiz.focus = g.focus.length === 1 ? g.focus[0].id : fz || null; S.wiz.step = g.focus.length === 1 || fz ? wizNext() : 1; } return go('wizard'); }
   go(mode === 'check' ? 'profile' : 'home'); if (r.tested) toast('Level gespeichert: ' + LVL[r.lvl]);
 }
-/** Plan-Assistent mit Werten aus dem Profil: Level, Tage, Ausstattung und schwächster Bereich sind schon gesetzt. */
+/** Nach Ziel/Schwerpunkt: Recovery-Schritt (außer beim Ziel Recovery selbst), dann Rahmen oder – aus dem Profil – gleich der Plan. */
+function wizNext() { const w = S.wiz; Object.assign(w, { rmode: w.rmode || 'tage', rload: w.rload || 'schonen', rdays: w.rdays || 1 }); return w.goal !== 'recovery' ? 4 : w.pre ? 3 : 2; }
+/** Plan-Assistent mit Werten aus dem Profil: Level, Tage, Ausstattung, Beschwerden und schwächster Bereich sind schon gesetzt. */
 function wizFromProfile() {
   const P = S.profile, set = EQ_SETS.find((x) => x.id === P.set), c = lastCheck();
-  return { step: 0, goal: P.goal || null, focus: null, lvl: P.lvl || LV.levelFromRoutine(P.freq || 0, P.exp || 0), days: P.days || 3, set: set ? set.id : 'nix', eq: set ? [...set.eq] : [], pre: P.freq != null, weak: c && c.weak || null };
+  return { step: 0, goal: P.goal || null, focus: null, lvl: P.lvl || LV.levelFromRoutine(P.freq || 0, P.exp || 0), days: P.days || 3, set: set ? set.id : 'nix', eq: set ? [...set.eq] : [], pre: P.freq != null, weak: c && c.weak || null, rz: ZONE[P.rz] ? P.rz : null };
 }
 
 // ---------- Ziel-Auswahl ----------
 PAGES.wizard = () => {
-  const w = S.wiz, G = GOALS.find((g) => g.id === w.goal), F = G && G.focus.find((f) => f.id === w.focus);
-  const crumbs = `<div class="crumbs"><button data-a="wstep" data-s="0" class="${w.step === 0 ? 'on' : ''}">${G ? G.icon + ' ' + G.n : '1 Ziel'}</button><button data-a="wstep" data-s="1" ${G ? '' : 'disabled'} class="${w.step === 1 ? 'on' : ''}">${F ? esc(F.n.replace('Skill: ', '')) : '2 Schwerpunkt'}</button><button data-a="wstep" data-s="2" ${F ? '' : 'disabled'} class="${w.step === 2 ? 'on' : ''}">3 Rahmen</button><button data-a="wstep" data-s="3" ${F ? '' : 'disabled'} class="${w.step === 3 ? 'on' : ''}">4 Plan</button></div>`;
+  const w = S.wiz, G = GOALS.find((g) => g.id === w.goal), F = G && G.focus.find((f) => f.id === w.focus), rec = !G || G.id !== 'recovery';
+  const crumbs = `<div class="crumbs"><button data-a="wstep" data-s="0" class="${w.step === 0 ? 'on' : ''}">${G ? G.icon + ' ' + G.n : '1 Ziel'}</button><button data-a="wstep" data-s="1" ${G ? '' : 'disabled'} class="${w.step === 1 ? 'on' : ''}">${F ? esc(F.n.replace('Skill: ', '')) : '2 Schwerpunkt'}</button>${rec ? `<button data-a="wstep" data-s="4" ${F ? '' : 'disabled'} class="${w.step === 4 ? 'on' : ''}">${w.rz ? '🌿 ' + ZONE[w.rz] : '3 Recovery'}</button>` : ''}<button data-a="wstep" data-s="2" ${F ? '' : 'disabled'} class="${w.step === 2 ? 'on' : ''}">${rec ? 4 : 3} Rahmen</button><button data-a="wstep" data-s="3" ${F ? '' : 'disabled'} class="${w.step === 3 ? 'on' : ''}">${rec ? 5 : 4} Plan</button></div>`;
   let b = '';
   if (w.step === 0) b = `<p class="lead">Was willst du erreichen?</p>` + GOALS.map((g) => `<button class="opt ${g.star ? 'star' : ''}" data-a="wgoal" data-id="${g.id}"><i>${g.icon}</i><span><b>${g.n}${g.star ? ' <em>Schwerpunkt</em>' : ''}</b><small>${g.d}</small></span></button>`).join('');
   else if (w.step === 1) b = `<p class="lead">${G.n}: Worauf liegt der Schwerpunkt?</p>` + G.focus.map((f) => `<button class="opt" data-a="wfocus" data-id="${f.id}"><span><b>${f.n}</b><small>${f.d}</small></span></button>`).join('');
+  else if (w.step === 4) {
+    // Recovery für einen Bereich zum normalen Ziel dazunehmen
+    const sg = (k, list) => `<div class="seg">${list.map(([v, n]) => `<button data-a="wrec" data-k="${k}" data-v="${v}" class="${w[k] === v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    b = `<p class="lead">Recovery für einen Bereich?</p><p class="hint left">Zum Beispiel nach einer Verletzung oder bei Beschwerden: Der Bereich bekommt Physio-Übungen, alles andere trainierst du nach deinem Ziel weiter.</p>
+    <div class="chips"><button class="chip ${w.rz ? '' : 'on'}" data-a="wrec" data-k="rz" data-v="">Nein</button>${Object.entries(ZONE).map(([k, n]) => `<button class="chip ${w.rz === k ? 'on' : ''}" data-a="wrec" data-k="rz" data-v="${k}">${n}</button>`).join('')}</div>`;
+    if (w.rz) {
+      b += `<p class="lead">Wie einbauen?</p>${sg('rmode', Object.entries(RMODE).map(([k, v]) => [k, v[0]]))}<p class="hint left">${RMODE[w.rmode][1]}</p>`;
+      if (w.rmode === 'tage') b += `<p class="lead">Reha-Tage pro Woche <small>von ${w.days} Trainingstagen</small></p>${sg('rdays', [1, 2, 3].filter((n) => n < w.days).map((n) => [n, n]))}`;
+      if (w.rmode !== 'nur') b += `<p class="lead">${ZONE[w.rz]} im übrigen Training</p>${sg('rload', Object.entries(RLOAD).map(([k, v]) => [k, v[0]]))}<p class="hint left">${RLOAD[w.rload][1]}</p>`;
+    }
+    b += `<button class="btn big" data-a="wstep" data-s="${w.pre ? 3 : 2}">Weiter</button>`;
+  }
   else if (w.step === 2) b = `
     ${w.pre ? `<p class="hint left">Aus deinem Profil übernommen – ändere hier nur, was für diesen Plan anders sein soll.</p>` : ''}
     <p class="lead">Dein Stand</p><div class="seg">${[1, 2, 3].map((l) => `<button data-a="wset" data-k="lvl" data-v="${l}" class="${w.lvl === l ? 'on' : ''}">${LVL[l]}</button>`).join('')}</div>
@@ -238,7 +267,7 @@ PAGES.wizard = () => {
   else {
     const p = generate({ ...w, done: S.skills }, all()); U.draft = p;
     b = `<section class="card"><small>Vorschlag</small><h2>${esc(p.name)}</h2><p class="hint">${p.info}</p>
-      ${p.days.map((d) => `<h3>${esc(d.name)}</h3><ol class="prev">${d.items.map((it) => `<li data-a="ex" data-id="${it.ex}">${media(X(it.ex))}<span><b>${esc(X(it.ex).n)}</b><small>${line(it)}</small></span></li>`).join('')}</ol>`).join('')}
+      ${p.days.map((d) => `<h3 class="${d.reha ? 'reha' : ''}">${d.reha ? '🌿 ' : ''}${esc(d.name)}</h3><ol class="prev">${d.items.map((it) => `<li data-a="ex" data-id="${it.ex}">${media(X(it.ex))}<span><b>${esc(X(it.ex).n)}${it.reha && !d.reha ? ' <em class="tg">Reha</em>' : ''}</b><small>${line(it)}${it.statt ? ` · <i class="statt">statt ${esc(X(it.statt).n)}</i>` : ''}${it.lt ? ' · leichter' : ''}</small></span></li>`).join('')}</ol>`).join('')}
       </section>${w.pre ? `<button class="btn ghost" data-a="wstep" data-s="2">Level, Tage oder Geräte ändern</button>` : ''}<button class="btn big" data-a="wtake">Plan übernehmen</button><p class="hint">Danach kannst du jede Übung, Sätze, Wiederholungen, Zeiten und Gewichte frei anpassen.</p>`;
   }
   return head('Neuer Plan', 'plans') + crumbs + b;
@@ -624,6 +653,7 @@ const A = {
   obimp: () => { U.imp = !U.imp; render(); },
   ogoal: (d) => { S.profile.goal = d.id; ob().step = 3; save(); render(); main.scrollTop = 0; },
   oset: (d) => { const P = S.profile; if (d.k === 'set') { P.set = d.v; const t = S.ob && S.ob.tests; if (t && d.v === 'nix' && t.pull.ex === 'klimmzug') t.pull.ex = 'australian'; } else P[d.k] = +d.v; if (d.k === 'freq') P.act = Math.min(5, +d.v + 1); save(); render(); },
+  orz: (d) => { S.profile.rz = d.v || null; save(); render(); },
   otvar: (d) => { const t = ob().tests[d.k]; t.ex = d.id; t.v = 0; save(); render(); },
   otstep: (d) => { const t = ob().tests[d.k], f = d.f || 'v'; t[f] = Math.max(0, Math.round(((+t[f] || 0) + +d.d) * 10) / 10); save(); render(); },
   otest: (d) => { if (!U.tt || U.tt.k !== d.k) U.tt = null; testSheet(d.k); },
@@ -638,8 +668,9 @@ const A = {
   dayex: () => { const p = active(), d = p.days[p.next % p.days.length]; openSheet(`<h2>${esc(d.name)}</h2><ol class="prev">${d.items.map((it) => `<li data-a="ex" data-id="${it.ex}">${media(X(it.ex))}<span><b>${esc(X(it.ex).n)}</b><small>${line(it)}</small></span></li>`).join('')}</ol>`); },
   fopen: () => { U.fo = !U.fo; render(); },
   wstep: (d) => { S.wiz.step = +d.s; render(); main.scrollTop = 0; },
-  wgoal: (d) => { const g = GOALS.find((x) => x.id === d.id); Object.assign(S.wiz, { goal: d.id, focus: g.focus.length === 1 ? g.focus[0].id : null, step: g.focus.length === 1 ? (S.wiz.pre ? 3 : 2) : 1 }); render(); main.scrollTop = 0; },
-  wfocus: (d) => { Object.assign(S.wiz, { focus: d.id, step: S.wiz.pre ? 3 : 2 }); render(); main.scrollTop = 0; },
+  wgoal: (d) => { const g = GOALS.find((x) => x.id === d.id); Object.assign(S.wiz, { goal: d.id, focus: g.focus.length === 1 ? g.focus[0].id : null, step: g.focus.length === 1 ? wizNext() : 1 }); render(); main.scrollTop = 0; },
+  wfocus: (d) => { Object.assign(S.wiz, { focus: d.id, step: wizNext() }); render(); main.scrollTop = 0; },
+  wrec: (d) => { const w = S.wiz; w[d.k] = d.k === 'rdays' ? +d.v : d.v || null; if (w.rdays >= w.days) w.rdays = 1; render(); },
   wset: (d) => { S.wiz[d.k] = +d.v; render(); },
   weq: (d) => { S.wiz.set = d.id; S.wiz.eq = [...EQ_SETS.find((s) => s.id === d.id).eq]; render(); },
   wtog: (d) => { const q = S.wiz.eq, i = q.indexOf(d.id); i < 0 ? q.push(d.id) : q.splice(i, 1); S.wiz.set = ''; render(); },
