@@ -8,13 +8,29 @@ const out = process.argv[2];
   const shot = async (n) => { if (out) { await p.waitForTimeout(350); await p.screenshot({ path: `${out}/${n}.png` }); } };
   const tap = (sel) => p.click(sel), txt = (s) => p.textContent(s), ok = (c, m) => { if (!c) throw new Error(m); };
   await p.goto('http://localhost:8057/'); await p.evaluate(() => localStorage.clear()); await p.reload();
-  await shot('01-start');
-  await tap('[data-a=wiz]'); await shot('02-ziele');
-  await tap('[data-a=wgoal][data-id=calis]'); await shot('03-schwerpunkt');
-  await tap('[data-a=wfocus][data-id=grund]');
-  await tap('[data-a=wset][data-k=lvl][data-v="2"]'); await tap('[data-a=weq][data-id=park]'); await shot('04-rahmen');
-  await tap('[data-a=wstep][data-s="3"]'); await shot('05-vorschlag');
+  // Onboarding: Willkommen → Über dich → Ziel → Training bisher → Fitness-Check → Level → Plan
+  ok(await p.$('[data-a=obstep][data-s="1"]'), 'Erstes Öffnen: kein Onboarding'); ok(await p.evaluate(() => getComputedStyle(document.querySelector('#tabs')).display === 'none'), 'Tabs im Onboarding sichtbar');
+  await shot('01-willkommen'); await tap('[data-a=obstep][data-s="1"]');
+  const fillc = async (sel, v) => { await p.fill(sel, String(v)); await p.dispatchEvent(sel, 'change'); };
+  await fillc('[data-c=oname]', 'Moria'); await tap('[data-a=psex][data-v=m]');
+  for (const [k, v] of [['age', 33], ['cm', 182], ['kg', 80]]) await fillc(`[data-c=pnum][data-k=${k}]`, v);
+  await shot('02-ueber-dich'); await tap('.btn[data-a=obstep][data-s="2"]');
+  await tap('[data-a=ogoal][data-id=calis]');
+  ok(await p.$('.btn[data-a=obstep][data-s="4"][disabled]'), 'Weiter ohne Angaben möglich');
+  await tap('[data-a=oset][data-k=freq][data-v="2"]'); await tap('[data-a=oset][data-k=exp][data-v="2"]'); await tap('[data-a=oset][data-k=set][data-v=park]'); await shot('03-training-bisher');
+  await tap('.btn[data-a=obstep][data-s="4"]');
+  for (const [k, v] of [['push', 18], ['pull', 6], ['legs', 38], ['core', 75]]) await fillc(`[data-c=otv][data-k=${k}][data-f=v]`, v);
+  await tap('[data-a=otvar][data-k=push][data-id=knie_liegestuetz]'); ok(await p.evaluate(() => FW.S().ob.tests.push.ex === 'knie_liegestuetz' && !FW.S().ob.tests.push.v), 'Variante nicht gewechselt');
+  await tap('[data-a=otvar][data-k=push][data-id=liegestuetz]'); await fillc('[data-c=otv][data-k=push][data-f=v]', 18); await tap('[data-a=otstep][data-k=push][data-d="-1"]'); await tap('[data-a=otstep][data-k=push][data-d="1"]');
+  await tap('.chip[data-a=otest][data-k=core]'); await tap('[data-a=ttgo]'); await p.waitForTimeout(1100); await tap('[data-a=ttstop]');
+  ok(await p.evaluate(() => FW.S().ob.tests.core.v >= 1 && !document.querySelector('#sheet').className), 'Halte-Timer trägt nicht ein'); await fillc('[data-c=otv][data-k=core][data-f=v]', 75);
+  await shot('04-fitness-check'); await tap('[data-a=obcalc]'); await shot('05-level');
+  ok((await txt('.lvlring b')) === '2', 'Level falsch'); await tap('.btn[data-a=obdone][data-plan="1"]');
+  ok(await p.evaluate(() => { const S = FW.S(); return S.onb === 1 && S.profile.lvl === 2 && S.checks.length === 1 && S.skills.klimmzug && S.wiz.pre && S.wiz.lvl === 2 && S.wiz.set === 'park' && S.wiz.step === 1; }), 'Onboarding nicht übernommen');
+  await tap('[data-a=wfocus][data-id=grund]'); ok(await p.$('[data-a=wtake]'), 'Rahmen nicht übersprungen'); await shot('05b-vorschlag');
   await tap('[data-a=wtake]'); await shot('06-heute');
+  ok((await p.$$('#tabs button')).length === 4 && (await p.$$('.next .strip .media')).length === 5 && (await txt('.hello h1')) === 'Hallo Moria', 'Heute-Seite unvollständig');
+  await tap('[data-a=days]'); await tap('[data-a=pickday][data-i="0"]'); ok(!(await p.$('#sheet.on')), 'Tag-Auswahl bleibt offen');
   ok((await txt('h2')).includes('Ganzkörper A'), 'Plan nicht aktiv');
   // Plan anpassen: Satz-Zahl ändern, Übung hinzufügen
   await tap('[data-a=go][data-p=plan]'); await p.fill('[data-c=item][data-k=sets][data-i="0"]', '2'); await p.dispatchEvent('[data-c=item][data-k=sets][data-i="0"]', 'change');
@@ -77,7 +93,7 @@ const out = process.argv[2];
   // zweite Einheit (älter) für die Kurven, dann Auswertung
   await p.evaluate(() => { const S = FW.S(), a = JSON.parse(JSON.stringify(S.log[0])); for (let k = 1; k <= 5; k++) { const c = JSON.parse(JSON.stringify(a)); c.id = 'o' + k; c.date -= k * 4 * 864e5; c.kcal -= k * 12; c.dur -= k * 120; c.items.forEach((it) => it.sets.forEach((x) => x.v = Math.max(1, x.v - k))); S.log.unshift(c); } FW.go('stats'); });
   await shot('15-fortschritt'); await tap('.ex'); await shot('16-kurve'); await tap('[data-a=close]');
-  await tap('[data-a=tab][data-p=lib]'); await tap('[data-a=go][data-p=skills]'); await tap('[data-a=skill][data-id=klimmzug]'); await shot('17-skills');
+  await tap('[data-a=tab][data-p=plans]'); await tap('[data-a=go][data-p=lib]'); await tap('[data-a=go][data-p=skills]'); await tap('[data-a=skill][data-id=klimmzug]'); await shot('17-skills');
   await tap('.step span[data-id=front_lever]'); await shot('18-figur'); await tap('[data-a=close]');
   // eigene Übung
   await tap('[data-a=go][data-p=lib]'); await tap('[data-a=newex]'); ok(!(await p.$('#nx_prev .media')), 'Animation ohne Knopfdruck'); await p.fill('#nx_n', 'Negative Klimmzüge'); await tap('[data-a=nxmake]'); await p.waitForTimeout(400); await shot('19-eigene-uebung');
@@ -126,6 +142,9 @@ const out = process.argv[2];
   ok(await p.evaluate(() => !!FW.S().custom[1].anim), 'Bearbeiten klappt nicht'); await tap('[data-a=close]');
   // Neuladen behält alles
   await p.reload(); ok(await p.evaluate(() => FW.S().log.length === 6 && FW.S().plans.length === 1 && !!FW.S().custom[1].anim), 'Speichern klappt nicht');
+  // Bestehender Stand ohne Onboarding-Merker (ältere Version): kein Onboarding, direkt Heute
+  await p.evaluate(() => { const S = FW.S(); delete S.onb; S.checks = []; }); await p.reload(); // beim Verlassen speichert die App selbst
+  ok(await p.$('[data-a=start]') && !(await p.$('[data-a=obstep]')), 'Bestandsnutzer sehen das Onboarding'); ok(await p.$('.tip[data-a=chk]'), 'Hinweis auf Fitness-Check fehlt: ' + await p.evaluate(() => JSON.stringify([FW.S().profile, FW.U().page, document.querySelector('#main').innerHTML.slice(-700)])));
   ok(!errs.length, 'Fehler in der Konsole: ' + errs.join(' | '));
   console.log('e2e ok ·', sets, 'Sätze ·', s.kcal, 'kcal'); await b.close();
 })().catch((e) => { console.error('e2e FEHLER:', e.message); process.exit(1); });

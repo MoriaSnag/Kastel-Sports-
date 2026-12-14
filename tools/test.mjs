@@ -177,3 +177,29 @@ test('anspruchsvolle Skills bekommen Skill-Pausen', () => {
   assert.equal(restFor(pistol, 3, 'acc', 'calis'), 210, 'Profi + schwer');
   assert.equal(restFor(by.dragon_flag, 2, 'core', 'calis'), REST.skill[2] + 30);
 });
+
+// ---------- Fitness-Check (level.js) ----------
+import * as LV from '../js/level.js';
+test('Fitness-Check: Punkte, Level, Deckel für Neue, schwächster Bereich', () => {
+  assert.equal(LV.points(0, [10, 30]), 0); assert.equal(LV.points(10, [10, 30]), 40); assert.equal(LV.points(30, [10, 30]), 75); assert.equal(LV.points(500, [10, 30]), 100);
+  for (const a of LV.AREAS) for (const v of a.v) { assert.ok(by[v.ex], 'Test-Übung fehlt: ' + v.ex); assert.ok(LV.UNIT[v.u] && v.m[0] < v.m[1] && v.w[0] < v.w[1], v.ex); }
+  const t = { push: { ex: 'liegestuetz', v: 18 }, pull: { ex: 'klimmzug', v: 6 }, legs: { ex: 'kniebeuge_kg', v: 38 }, core: { ex: 'plank', v: 75 } };
+  const r = LV.evaluate(t, { sex: 'm', kg: 80, exp: 2, freq: 2 }); assert.equal(r.lvl, 2); assert.equal(r.tested, 4);
+  const pro = { push: { ex: 'liegestuetz', v: 50 }, pull: { ex: 'klimmzug', v: 20 }, legs: { ex: 'kniebeuge_kg', v: 60 }, core: { ex: 'plank', v: 240 } };
+  assert.equal(LV.evaluate(pro, { sex: 'm', exp: 3 }).lvl, 3);
+  assert.equal(LV.evaluate(pro, { sex: 'm', exp: 0 }).lvl, 2, 'Neue höchstens Fortgeschritten');
+  assert.ok(LV.evaluate(t, { sex: 'f' }).score > r.score, 'Frauen-Grenzen niedriger');
+  // leichtere Variante zählt weniger, Studio-Test über 1RM / Körpergewicht
+  assert.ok(LV.testPoints('push', { ex: 'knie_liegestuetz', v: 18 }, 'm') < LV.testPoints('push', { ex: 'liegestuetz', v: 18 }, 'm'));
+  assert.equal(Math.round(LV.e1rm(100, 5)), 117); assert.equal(LV.e1rm(100, 1), 100);
+  assert.equal(LV.testPoints('legs', { ex: 'kniebeuge', v: 1, kg: 120 }, 'm', 80), 75);
+  assert.equal(LV.evaluate({ ...t, core: { ex: 'plank', v: 5 } }, { sex: 'm' }).weak, 'core');
+  // ohne Test: Level aus Häufigkeit und Erfahrung
+  assert.equal(LV.evaluate({}, { freq: 0, exp: 0 }).lvl, 1); assert.equal(LV.evaluate({}, { freq: 2, exp: 2 }).lvl, 2); assert.equal(LV.evaluate({}, { freq: 3, exp: 3 }).lvl, 3);
+  assert.deepEqual(LV.skillsFrom({ pull: { ex: 'klimmzug', v: 6 } }), { australian: 1, klimmzug: 1 });
+});
+test('Plan mit schwächstem Bereich bekommt je Tag eine Übung mehr', () => {
+  const o = { goal: 'calis', focus: 'grund', lvl: 2, days: 3, eq: ['bar', 'dip'] };
+  const a = generate(o, EXERCISES), b = generate({ ...o, weak: 'pull' }, EXERCISES);
+  a.days.forEach((d, i) => assert.equal(b.days[i].items.length, d.items.length + 1));
+});

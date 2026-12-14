@@ -1,4 +1,5 @@
 // Ziele, Schwerpunkte, Skill-Pfade und der Plan-Vorschlag. Reine Daten + Logik, kein DOM.
+import { WEAK_PAT } from './level.js';
 export const MUS = { brust: 'Brust', lat: 'Latissimus', ruecken: 'Oberer Rücken', schulter: 'Schultern', bizeps: 'Bizeps', trizeps: 'Trizeps', unterarm: 'Unterarme & Griff', bauch: 'Bauch & Rumpf', ruecken_u: 'Unterer Rücken', po: 'Gesäß', quad: 'Oberschenkel', beinb: 'Beinbeuger', waden: 'Waden', ganz: 'Ganzkörper' };
 // Feine Muskeln: Schlüssel → [Name, Muskelgruppe aus MUS]. Übungen tragen m1 (primär) und m2 (sekundär), Quelle tools/muskeln.txt.
 export const MUSF = {
@@ -348,6 +349,8 @@ export function generate(o, all) {
       if (F.id === 'ok' && o.days < 4) ['biceps', 'triceps'].forEach((p) => { const e = pick(p); if (e) d.items.splice(-1, 0, defItem(e, lvl, 'iso', o.goal)); });
       if (F.id === 'uk' && o.days < 4) ['glute', 'calves'].forEach((p) => { const e = pick(p); if (e) d.items.splice(-1, 0, defItem(e, lvl, 'iso', o.goal)); });
       if (o.goal === 'fit') d.items.push(cardio(10));
+      // Fitness-Check: der schwächste Bereich bekommt je Tag eine Übung mehr (vor dem Rumpf)
+      if (o.weak && WEAK_PAT[o.weak]) { const e = pick(WEAK_PAT[o.weak]); if (e) d.items.splice(Math.max(0, d.items.length - 1), 0, defItem(e, lvl, 'acc', o.goal)); }
       return d; });
   }
   const eqn = EQ_SETS.find((s) => s.eq.length === o.eq.length && s.eq.every((x) => o.eq.includes(x)));
