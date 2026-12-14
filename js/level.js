@@ -20,7 +20,8 @@ export const AREAS = [
     { ex: 'kniebeuge', n: 'Langhantel', u: 'kg', gym: 1, m: [1.0, 1.5], w: [0.75, 1.25] },
     { ex: 'kreuzheben', n: 'Kreuzheben', u: 'kg', gym: 1, m: [1.25, 2.0], w: [1.0, 1.5] }] },
   { id: 'core', n: 'Rumpf', v: [
-    { ex: 'plank', n: 'Unterarmstütz', u: 's', m: [60, 120], w: [60, 120] }] },
+    { ex: 'plank', n: 'Unterarmstütz', u: 's', m: [60, 120], w: [60, 120] },
+    { ex: 'hollow', n: 'Hollow Hold', u: 's', f: 2, m: [60, 120], w: [60, 120] }] },
 ];
 export const UNIT = { wdh: 'max. Wdh am Stück', wdh60: 'Wdh in 60 s', s: 'Sekunden halten', kg: 'kg × Wdh' };
 /** Fragen zum Trainingsalltag: Häufigkeit (0–3) und Erfahrung (0–3). */
