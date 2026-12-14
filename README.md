@@ -43,7 +43,7 @@ Figuren ansehen: `http://localhost:8057/tools/figuren3d.html` (`?von=0&n=72&cols
 Bei Änderungen `CACHE` in `sw.js` erhöhen, neue Dateien in `FILES`.
 
 ## Quellen
-Die 3D-Figur stammt von Quaternius (Universal Animation Library, CC0), three.js steht unter MIT. Die Übungsauswahl orientiert sich an der gemeinfreien **free-exercise-db** (github.com/yuhonas/free-exercise-db, Unlicense). Namen, Hinweise, Einteilung und die Calisthenics-Stufen sind eigene Arbeit.
+Die 3D-Figuren stammen von Quaternius (Universal Base Characters und Universal Animation Library, CC0), three.js steht unter MIT. Die Übungsauswahl orientiert sich an der gemeinfreien **free-exercise-db** (github.com/yuhonas/free-exercise-db, Unlicense). Namen, Hinweise, Einteilung und die Calisthenics-Stufen sind eigene Arbeit.
 
 ## Fahrplan (Wünsche des Nutzers)
 - [x] v0.1/0.2: Ziele, Planvorschlag, Anpassen, Bibliothek, Begleitung mit Timer, Auswertung, Figuren-Animation
@@ -52,6 +52,7 @@ Die 3D-Figur stammt von Quaternius (Universal Animation Library, CC0), three.js 
 - [x] v0.15: Figuren in der Übersicht mittig, Menü beim Antippen, Pause groß in der Mitte, andere Muskeln dürfen während der Pause
 - [x] v0.16: Voreingestellte Pausen nach Kategorie und Stufe (ACSM, NSCA, Meta-Analysen)
 - [x] v0.18: Pistol Squats, Handstand-Liegestütze, One-Arm-Übungen u. a. bekommen Skill-Pausen
+- [x] v0.19: Menschliche Figuren statt Gliederpuppe (Haut, Haare, Sportkleidung), Aussehen im Profil wählbar (Sportlich, Studio, Gliederpuppe)
 - [ ] Animationen verfeinern (Griffhaltung, Zwischenhaltungen für Burpee/Muscle-up), freier Bewegungs-Baukasten
 - [ ] Ernährungs-/Kalorien-Tracker als **eigene** App (später)
 - [ ] Feinschliff nach iPhone-Test (Kalorien-Schätzung, Vorschläge, Töne)

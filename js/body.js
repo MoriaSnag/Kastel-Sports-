@@ -10,7 +10,18 @@ const V3 = THREE.Vector3, Qn = THREE.Quaternion;
 const X = new V3(1, 0, 0), Y = new V3(0, 1, 0), Z = new V3(0, 0, 1);
 const W = 900, H = 600, TH = 200;
 const COL = { body: 0xdcd6cf, joint: 0x343947, hot: 0xff7a2f, steel: 0x8b94a8, dark: 0x3b4152, wood: 0x5a6074 };
-let B = null, find = null, cache = new Map(), az = 0, failed = false, reviving = false;
+let B0 = null, B = null, find = null, cache = new Map(), az = 0, failed = false, reviving = false;
+// Aussehen der Figur. style: 'mensch' (Universal Base Characters, CC0, Quaternius) oder 'puppe' (bisheriges Mannequin).
+// Alle Modelle haben dasselbe Skelett (Knochennamen wie beim UE-Mannequin), deshalb bleiben Bewegungen und Baukasten gleich.
+// Später: Haut, Haare, Kleidung je Nutzer – kommen als weitere Felder hier hinein und werden in look() ausgewertet.
+const FILES = { mensch: { m: 'mensch_m.glb', f: 'mensch_f.glb' }, puppe: { m: 'mann.glb', f: 'frau.glb' } };
+// Stile: Haut (null = Textur, sonst Farbe), Haare, Oberteil, Hose, Schuhe. Jeder Wert lässt sich später einzeln überschreiben.
+const STYLES = {
+  sport: { skin: null, hair: '#2a2019', top: '#1c2130', bottom: '#252a37', shoes: '#3b4150', sole: '#e9e6e1', cut: 'kurz' },
+  studio: { skin: '#d8d2ca', hair: '#5b5650', top: '#4b5263', bottom: '#3d4352', shoes: '#3d4352', sole: '#d8d2ca', cut: 'kurz' },
+};
+let LOOK = { style: 'mensch', look: 'sport' };
+const lookOf = () => ({ ...(STYLES[LOOK.look] || STYLES.sport), ...(LOOK.my || {}) });
 const CACHE_MAX = 120; // Standbilder im Speicher (je ca. 160 KB); ältere fallen heraus und werden bei Bedarf neu gemalt.
 
 // Welche Körperteile leuchten bei welchem Muskel? [Knochen-Muster, Seite: 1 vorn, -1 hinten, 0 beide, Abstand zum Gelenk]
@@ -46,16 +57,22 @@ async function load(sex) {
   const floor = new THREE.Mesh(new THREE.CircleGeometry(4, 48), new THREE.ShadowMaterial({ opacity: 0.38 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   const disc = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.045 })); disc.rotation.x = -Math.PI / 2; disc.position.y = -0.002; scene.add(disc);
 
-  const gltf = await new GLTFLoader().loadAsync(new URL(`../models/${sex === 'f' ? 'frau' : 'mann'}.glb`, import.meta.url).href);
+  const files = FILES[LOOK.style] || FILES.mensch;
+  const gltf = await new GLTFLoader().loadAsync(new URL(`../models/${files[sex === 'f' ? 'f' : 'm']}`, import.meta.url).href);
   const model = gltf.scene; scene.add(model); model.updateMatrixWorld(true);
   const bones = {}, rest = {}, meshes = [];
   model.traverse((o) => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) { meshes.push(o); o.frustumCulled = false; o.castShadow = true; } });
   for (const k in bones) rest[k] = { p: bones[k].getWorldPosition(new V3()), q: bones[k].getWorldQuaternion(new Qn()), l: bones[k].quaternion.clone(), lp: bones[k].position.clone() };
-  // Materialien: Körper mit Vertex-Farben (Muskel-Markierung), Gelenke dunkel
+  // Materialien: Körper behält seine Textur (Haut, Kleidung) bzw. die Grundfarbe; Vertex-Farbe r = Anteil der Muskel-Markierung.
+  // Augen und Brauen behalten ihr Material, Gelenk-Kugeln der Puppe werden dunkel.
   meshes.forEach((m) => {
-    const joint = /joint/i.test(m.material.name || '');
-    m.material = new THREE.MeshStandardMaterial({ color: joint ? COL.joint : 0xffffff, roughness: joint ? 0.5 : 0.62, metalness: joint ? 0.3 : 0.02, vertexColors: !joint });
-    if (!joint) { const n = m.geometry.attributes.position.count; m.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); m.userData.body = 1; }
+    const name = (m.material.name || '') + ' ' + m.name, joint = /joint/i.test(name);
+    if (/eye|brow|hair/i.test(name)) { m.castShadow = false; if (/brow|hair/i.test(name)) m.userData.brow = 1; return; }
+    if (joint) { m.material = new THREE.MeshStandardMaterial({ color: COL.joint, roughness: 0.5, metalness: 0.3 }); return; }
+    const o = m.material, mt = o.map ? o.clone() : new THREE.MeshStandardMaterial({ color: COL.body, roughness: 0.62, metalness: 0.02 });
+    mt.vertexColors = true; mt.side = THREE.FrontSide; mt.onBeforeCompile = skinShader;
+    m.material = mt;
+    const n = m.geometry.attributes.position.count; m.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); m.userData.body = 1;
   });
   const near = rest.upperarm_l.p.x > 0 ? 'l' : 'r', far = near === 'l' ? 'r' : 'l';
   const fz = Math.sign(rest.ball_l.p.z - rest.foot_l.p.z) || 1;
@@ -83,11 +100,72 @@ async function load(sex) {
     }
     m.userData.v = { dom, front, dist };
   });
+  B0 = { bones };
+  if (LOOK.style === 'mensch') dress(meshes, rest, fz, sex);
+  else meshes.filter((m) => m.userData.body).forEach((m) => m.geometry.setAttribute('cl', new THREE.BufferAttribute(new Float32Array(m.geometry.attributes.position.count * 4), 4)));
   const props = new THREE.Group(); scene.add(props);
   B = { renderer, scene, cam, sun, rim, floor, disc, model, bones, rest, meshes, near, far, fz, len, U, base, hipC, shC, props, cur: null, hot: null, grip: -1, sex };
   curl(0.45);
 }
 
+// ---------- Aussehen: Kleidung, Haut, Haare ----------
+const HOTV = new THREE.Color(COL.hot).toArray().map((v) => v.toFixed(3)).join(',');
+/** Shader des Körpers: Attribut cl (rgb Farbe, a Anteil) färbt Kleidung bzw. Haut über die Textur (Licht/Falten bleiben),
+ *  Vertex-Farbe r = Muskel-Markierung (orange, leicht leuchtend). */
+function skinShader(sh) {
+  sh.vertexShader = sh.vertexShader.replace('#include <color_pars_vertex>', '#include <color_pars_vertex>\nattribute vec4 cl; varying vec4 vCl;').replace('#include <color_vertex>', '#include <color_vertex>\nvCl = cl;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <color_pars_fragment>', '#include <color_pars_fragment>\nvarying vec4 vCl;')
+    .replace('#include <color_fragment>', `float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vCl.rgb * (0.62 + 0.7 * lum), vCl.a);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${HOTV}), vColor.r);`)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(${HOTV}) * vColor.r * 0.22;`);
+}
+/** Teilt jeden Vertex einer Körperzone zu (in der Grundhaltung): top, bottom, shoes, scalp oder skin. */
+function zones(m, rest, fz, sex) {
+  const { dom } = m.userData.v, ps = m.geometry.attributes.position, n = ps.count, z = new Array(n), v = new V3();
+  const hip = rest.thigh_l.p.y, knee = rest.calf_l.p.y, ank = rest.foot_l.p.y, chest = rest.spine_03.p.y, neck = rest.neck_01.p.y, head = rest.Head.p;
+  const shx = Math.abs(rest.upperarm_l.p.x);
+  for (let i = 0; i < n; i++) {
+    v.fromBufferAttribute(ps, i).applyMatrix4(m.matrixWorld);
+    const b = dom[i], arm = /arm|hand|thumb|index|middle|ring|pinky|clavicle/.test(b) && Math.abs(v.x) > shx * 0.82, fw = (v.z - head.z) * fz;
+    let k = 'skin';
+    if (/^(foot|ball)/.test(b) || (/^calf/.test(b) && v.y < ank + 0.05)) k = v.y < 0.022 ? 'sole' : 'shoes';
+    else if (sex === 'f' && /^(clavicle|upperarm)/.test(b) && v.y > rest.upperarm_l.p.y - 0.03 && Math.abs(v.x) < shx * 1.15) k = 'top';
+    else if (!arm && v.y < hip + 0.09 && v.y > (sex === 'f' ? ank + (knee - ank) * 0.3 : knee + (hip - knee) * 0.22)) k = 'bottom';
+    else if (!arm && /^(spine|clavicle|pelvis)/.test(b) && v.y >= hip + 0.09 && v.y < neck - 0.04 && (sex !== 'f' || v.y > chest - 0.1)) k = 'top';
+    else if (/^Head/.test(b) && v.y > head.y + (fw > 0.03 ? 0.13 : fw > -0.02 ? 0.09 : 0.02) - Math.max(0, -fw - 0.06) * 0.6) k = 'scalp';
+    z[i] = k;
+  }
+  return z;
+}
+/** Kleidung, Hautfarbe und Haare nach lookOf() anlegen. Haare: Kopfhaut-Dreiecke etwas nach außen versetzt als eigene Hülle,
+ *  bei der Frau dazu ein Dutt am Hinterkopf. */
+function dress(meshes, rest, fz, sex) {
+  const L = lookOf(), col = (h) => new THREE.Color(h);
+  // Brauen: graue Haar-Textur, mit der Haarfarbe eingefärbt
+  meshes.filter((x) => x.userData.brow).forEach((x) => x.material.color.set(L.hair || '#3a2c22').multiplyScalar(1.4));
+  for (const m of meshes.filter((x) => x.userData.body)) {
+    const z = m.userData.z || (m.userData.z = zones(m, rest, fz, sex)), n = z.length, a = new Float32Array(n * 4);
+    const pick = { top: L.top, bottom: L.bottom, shoes: L.shoes, sole: L.sole || L.shoes, skin: L.skin, scalp: L.skin };
+    for (let i = 0; i < n; i++) { const h = pick[z[i]]; if (h) { const c = col(h); a.set([c.r, c.g, c.b, 1], i * 4); } }
+    m.geometry.setAttribute('cl', new THREE.BufferAttribute(a, 4));
+    if (m.userData.hair) { m.userData.hair.removeFromParent(); m.userData.hair = null; }
+    if (!L.hair || L.cut === 'glatze') continue;
+    const g = m.geometry, idx = g.index.array, ps = g.attributes.position, nr = g.attributes.normal, tri = [];
+    for (let i = 0; i < idx.length; i += 3) if (z[idx[i]] === 'scalp' && z[idx[i + 1]] === 'scalp' && z[idx[i + 2]] === 'scalp') tri.push(idx[i], idx[i + 1], idx[i + 2]);
+    const used = [...new Set(tri)], map = new Map(used.map((v, k) => [v, k])), hp = new Float32Array(used.length * 3), si = new Uint16Array(used.length * 4), sw = new Float32Array(used.length * 4);
+    used.forEach((v, k) => { for (let c = 0; c < 3; c++) hp[k * 3 + c] = ps.getComponent(v, c) + nr.getComponent(v, c) * 0.009; for (let c = 0; c < 4; c++) { si[k * 4 + c] = g.attributes.skinIndex.getComponent(v, c); sw[k * 4 + c] = g.attributes.skinWeight.getComponent(v, c); } });
+    const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.BufferAttribute(hp, 3)); hg.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); hg.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+    hg.setIndex(tri.map((v) => map.get(v))); hg.computeVertexNormals();
+    const hm = new THREE.MeshStandardMaterial({ color: L.hair, roughness: 0.85, metalness: 0 }), hair = new THREE.SkinnedMesh(hg, hm);
+    hair.bind(m.skeleton, m.bindMatrix); hair.frustumCulled = false; hair.castShadow = true; m.parent.add(hair); m.userData.hair = hair;
+    if (sex === 'f' && L.cut !== 'kurz-f') {
+      const hb = B0.bones.Head, w = rest.Head.p.clone().add(new V3(0, 0.1, -0.1 * fz)), bun = new THREE.Mesh(new THREE.SphereGeometry(0.048, 18, 12), hm);
+      bun.position.copy(hb.worldToLocal(w)); bun.castShadow = true; hb.add(bun); hair.userData.bun = bun;
+      hair.addEventListener('removed', () => bun.removeFromParent());
+    }
+  }
+}
 function setWorldQuat(bone, q) { const p = bone.parent.getWorldQuaternion(new Qn()).invert(); bone.quaternion.copy(p.multiply(q)); }
 /** Finger beugen: g = 0 locker … 1 Faust/Griff */
 function curl(g) {
@@ -263,13 +341,12 @@ function paint(e) {
   const { p, s: sec } = musclesOf(e), key = p.join() + '|' + sec.join();
   if (B.hot === key) return; B.hot = key;
   const rl = (l, w) => l.flatMap((k) => (HOT[k] || []).map(([re, side, near]) => [re, side, near || 0, w])), rules = [...rl(p, 0.9), ...rl(sec, 0.4)];
-  const base = new THREE.Color(COL.body), hot = new THREE.Color(COL.hot), c = new THREE.Color();
   B.meshes.filter((m) => m.userData.body).forEach((m) => {
     const { dom, front, dist } = m.userData.v, col = m.geometry.attributes.color;
     for (let i = 0; i < dom.length; i++) {
       let k = 0;
       for (const [re, side, near, w] of rules) if (re.test(dom[i]) && (near ? dist[i] < near : true)) k = Math.max(k, w * (side ? Math.max(0, Math.min(1, front[i] * side * 2.2 + 0.35)) : 1));
-      c.copy(base).lerp(hot, k); col.setXYZ(i, c.r, c.g, c.b);
+      col.setXYZ(i, k, k, k);
     }
     col.needsUpdate = true;
   });
@@ -378,6 +455,8 @@ export function initBody(finder, sex) {
   document.addEventListener('pointermove', (ev) => { if (drag) az = drag.a - (ev.clientX - drag.x) * 0.6; });
   const end = () => { drag = null; }; document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
 }
+/** Aussehen setzen ({ style: 'mensch' | 'puppe' }); lädt die Figur neu, wenn sie schon da ist. */
+export async function setLook(look) { const same = JSON.stringify({ ...LOOK, ...look }) === JSON.stringify(LOOK); LOOK = { ...LOOK, ...look }; if (B && !same) await setSex(B.sex, true); }
 export async function setSex(sex, force) { if (B && B.sex === sex && !force) return; const old = B; B = null; cache.forEach((c) => { c.width = c.height = 0; }); cache.clear(); if (old) { old.renderer.dispose(); old.renderer.forceContextLoss(); } for (const k of Object.values(_test.MOVES)) { delete k._p; delete k._fit; delete k._m; } ownReset(); document.querySelectorAll('canvas.b3.ok:not([data-live])').forEach((c) => c.classList.remove('ok')); await load(sex); }
 /** Standbild einer Übung neu zeichnen lassen (nach dem Bearbeiten ihrer Animation). */
 export function forget(id) { cache.delete(id); cache.delete(id + '#full'); document.querySelectorAll(`canvas.b3[data-ex="${id}"]:not([data-live])`).forEach((c) => c.classList.remove('ok')); }
